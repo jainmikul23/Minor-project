@@ -1,152 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Registration - Municipal Services</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Citizen registration | Civic Issue Portal</title>
+    <%- include('../ui/head') %>
     <link rel="stylesheet" href="/styles/common.css">
-    <link rel="stylesheet" href="/css/motion-engine.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <style>
-        .auth-container {
-            max-width: 600px;
-        }
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        @media (max-width: 768px) {
-            .form-row {
-                grid-template-columns: 1fr;
-            }
-        }
-        .password-requirements {
-            background-color: #f0f0f0;
-            padding: 12px;
-            border-radius: 5px;
-            margin-top: 8px;
-            font-size: 13px;
-            display: none;
-        }
-
-        .password-requirements.show {
-            display: block;
-        }
-
-        .requirement {
-            display: flex;
-            align-items: center;
-            margin: 6px 0;
-            color: #666;
-        }
-
-        .requirement-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 20px;
-            height: 20px;
-            margin-right: 8px;
-            border-radius: 50%;
-            background-color: #ddd;
-            color: white;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .requirement.met {
-            color: #28a745;
-        }
-
-        .requirement.met .requirement-icon {
-            background-color: #28a745;
-            content: '✓';
-        }
-
-        .password-strength {
-            margin-top: 12px;
-        }
-
-        .strength-meter {
-            width: 100%;
-            height: 6px;
-            background-color: #e0e0e0;
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .strength-bar {
-            height: 100%;
-            width: 0%;
-            background-color: #dc3545;
-            transition: all 0.3s ease;
-        }
-
-        .strength-bar.weak {
-            width: 20%;
-            background-color: #dc3545;
-        }
-
-        .strength-bar.fair {
-            width: 40%;
-            background-color: #ffc107;
-        }
-
-        .strength-bar.good {
-            width: 60%;
-            background-color: #17a2b8;
-        }
-
-        .strength-bar.strong {
-            width: 80%;
-            background-color: #28a745;
-        }
-
-        .strength-bar.very-strong {
-            width: 100%;
-            background-color: #20c997;
-        }
-
-        .strength-text {
-            font-size: 12px;
-            color: #666;
-            display: block;
-            margin-top: 5px;
-        }
-    </style>
 </head>
-<body>
-    <!-- 3D Ambient Lighting & Perspective Grid -->
-    <div class="bg-ambient-layer">
-        <div class="bg-perspective-grid"></div>
-        <div class="floating-orb orb-1"></div>
-        <div class="floating-orb orb-2"></div>
-        <div class="floating-orb orb-3"></div>
-    </div>
-
-    <!-- Top Floating Navigation -->
-    <header class="top-nav-bar">
-        <a href="/user/login" class="back-home-btn">
-            <i class="fas fa-arrow-left"></i>
-            <span>Back to Login</span>
-        </a>
-        <div class="portal-badge-pill">
-            <span class="pulse-dot"></span>
-            <span>Citizen Registration</span>
+<body class="portal auth citizen-register">
+    <%- include('../ui/header', {title: 'Citizen registration'}) %>
+    <main class="wrap auth-container" id="content" tabindex="-1">
+        <div class="auth-header">
+            <h1>Citizen registration</h1>
+            <p>Create a citizen account.</p>
         </div>
-    </header>
-
-    <div class="auth-card-scene" style="max-width: 650px; margin-top: 60px; margin-bottom: 40px;">
-        <div class="auth-container">
-            <div class="auth-header">
-                <div class="logo-badge-3d">
-                    <i class="fas fa-id-card"></i>
-                </div>
-                <h1>Citizen Registration</h1>
-                <p>Create your verified citizen account for municipal services</p>
-            </div>
-
         <form class="auth-form" onsubmit="event.preventDefault(); registerDetails();">
             <div class="form-row">
                 <div class="form-group">
@@ -168,7 +35,7 @@
 
             <div class="form-group">
                 <label for="Password">Password</label>
-                <input type="password" id="Password" name="Password" placeholder="Create a password (min 6 characters)" required onkeyup="validatePasswordStrengthReg(this.value)">
+                <input type="password" id="Password" name="Password" placeholder="Create a password (min 8 characters)" required onkeyup="validatePasswordStrengthReg(this.value)">
                 <div id="passwordRequirementsReg" class="password-requirements">
                     <div class="requirement" id="req-length-reg">
                         <span class="requirement-icon">✗</span> At least 8 characters
@@ -225,17 +92,15 @@
             </div>
 
             <button type="submit" class="btn-3d-primary">
-                <i class="fas fa-user-plus" style="margin-right: 8px;"></i>Complete Registration
+                Complete Registration
             </button>
         </form>
-
         <div class="auth-footer">
             Already registered? <a href="/user/login">Sign in here</a>
         </div>
-        </div>
-    </div>
-</body>
-<script>
+    </main>
+    <%- include('../ui/footer') %>
+    <script>
     // Indian Pincode to City Database (Sample - can be expanded)
     const pincodeDatabase = {
         '110001': { city: 'New Delhi', state: 'Delhi' },
@@ -388,7 +253,7 @@
 
             // If not in local DB, try external API (PostalCodeAPI or similar)
             const response = await fetch(`https://api.zippopotam.us/in/${pincodeInput}`);
-            
+
             if (response.ok) {
                 const data = await response.json();
                 const city = data.places[0]['place name'] || 'Unknown';
@@ -544,11 +409,5 @@
         }
     }
 </script>
-    <!-- Premium Animation & Smooth Scroll Engine -->
-    <script src="/vendor/lenis.min.js"></script>
-    <script src="/vendor/gsap.min.js"></script>
-    <script src="/vendor/ScrollTrigger.min.js"></script>
-    <script src="/vendor/anime.min.js"></script>
-    <script src="/js/motion-engine.js"></script>
 </body>
 </html>

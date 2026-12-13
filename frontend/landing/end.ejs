@@ -1,0 +1,29 @@
+    </main>
+    <section class="assistance wrap" aria-label="Help">
+        <details id="voiceAssistant">
+            <summary>Voice assistant</summary>
+            <div id="voiceBody">
+                <button type="button" class="primary" id="voiceBtn" onclick="toggleVoiceRecording()"><span>Start listening</span></button>
+                <p id="statusIndicator" role="status"><i hidden></i><span id="voiceStatus">Use your microphone or choose a command.</span></p>
+                <div id="transcriptContent" aria-live="polite"></div>
+                <button class="command-item">Show citizen portal</button>
+                <button class="command-item">Track my complaints</button>
+                <button class="command-item">Report an issue</button>
+                <button class="command-item">Help me get started</button>
+            </div>
+        </details>
+        <details id="chatbot">
+            <summary>Chat support</summary>
+            <div id="chatbotBody">
+                <div id="chatMessages" role="log"><p>Hello! How can I help you today?</p></div>
+                <div class="chat-input">
+                    <input type="text" aria-label="Message" id="chatInput" placeholder="Type your message">
+                    <button class="primary" type="button" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </details>
+    </section>
+    <%- include('../ui/footer') %>
+    <script src="/landing/script.js"></script>
+</body>
+</html>

@@ -89,7 +89,7 @@ body.portal {
 #menu-button { gap: 6px; font-size: .875rem; font-weight: 600; padding-inline: 3px }
 #navigation { display: none; width: 100%; font-weight: 500; gap: 0 12px }
 #navigation.expanded { display: flex }
-#navigation a { flex: 1; padding-inline: 5px }
+#navigation a { flex: 1 0 auto; overflow-wrap: normal; padding-inline: 5px }
 #navigation a:hover, #navigation [aria-current], .site-end a:hover { text-decoration: underline 2px var(--accent); text-underline-offset: 7px }
 .login-menu { width: 100%; position: relative }
 .login-menu summary { background: white; border-radius: 5px; color: var(--navy); gap: 14px; width: 100%; padding: 0 20px; font-weight: 650; list-style: none }

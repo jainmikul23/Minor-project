@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <style>g{fill:#e5eff7;stroke:#163f66;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.4}.accent{fill:#ffbd69}</style>
+ </defs>
+ <symbol id="citizen" viewBox="0 0 56 56">
+  <g><path d="M5 48V21l15-12 15 12v27z"/><path fill="white" d="M15 48V32h10v16z"/><path d="M2 23 20 8l16 13M3 48h48"/>
+  <path class="accent" d="M39 41S26 26 26 19a13 13 0 0 1 26 0c0 7-13 22-13 22Z"/><circle cx="39" cy="19" r="5" fill="white"/></g>
+ </symbol>
+ <symbol id="official" viewBox="0 0 56 56">
+  <g><rect x="7" y="8" width="34" height="43" rx="3"/><rect x="16" y="4" width="16" height="8" rx="2" fill="white"/>
+  <path d="M14 21h19m-19 8h13m-13 8h7"/><path class="accent" d="m26 44 2-9 17-17 7 7-17 17z"/><path d="m41 22 7 7M28 35l7 7"/></g>
+ </symbol>
+ <symbol id="worker" viewBox="0 0 56 56">
+  <g><path d="M7 34c0-29 42-29 42 0v5H7z"/><path class="accent" d="m24 31-2-20q6-4 12 0l-2 20M4 35h48v7c-16 5-32 5-48 0z"/><path d="m14 25 2 6m26-6-2 6"/></g>
+ </symbol>
+ <symbol id="admin" viewBox="0 0 56 56">
+  <g><rect x="4" y="8" width="48" height="34" rx="3"/><path d="M24 42v7m8-7v7m-14 0h20"/>
+  <path class="accent" d="M12 35v-9h6v9zm13 0V20h6v15zm13 0V14h6v21z"/></g>
+ </symbol>
+</svg>
