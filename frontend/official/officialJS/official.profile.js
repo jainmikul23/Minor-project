@@ -16,7 +16,7 @@ function getAuthHeaders(extraHeaders = {}) {
 
 async function loadStaffData() {
     console.log("Loading staff data...");
-    const container = $("#mainContent");
+    const container = document.getElementById('mainContent');
 
     try {
         const resp = await fetch('/official/profile/data', {
@@ -41,14 +41,12 @@ async function loadStaffData() {
 
             // Display official details in sidebar
             const officialName = ((fullUserData.First_name || 'Municipal') + ' ' + (fullUserData.Last_name || 'Officer')).trim();
-            $("#staffName").text(officialName);
-            $("#staffDept").text(fullUserData.Name || fullUserData.official_department_name || 'Municipal Administration');
+            document.getElementById('staffName').textContent = officialName;
+            document.getElementById('staffDept').textContent = fullUserData.Name || fullUserData.official_department_name || 'Municipal Administration';
 
             // Display official info in header
-            $("#headerAvatar").text((fullUserData.First_name || 'M').charAt(0).toUpperCase());
-            $("#headerStaffName").text(officialName);
-            $(".user-avatar").text((fullUserData.First_name || 'M').charAt(0).toUpperCase());
-            $(".user-profile span").text(officialName);
+            document.getElementById('headerAvatar').textContent = (fullUserData.First_name || 'M').charAt(0).toUpperCase();
+            document.getElementById('headerStaffName').textContent = officialName;
 
             // Update stats and display complaints
             updateStats();
@@ -62,7 +60,7 @@ async function loadStaffData() {
     }
     catch (error) {
         console.error('Error fetching staff profile data:', error);
-        container.html(`
+        container.innerHTML = `
             <div style="padding: 40px; text-align: center; color: #ef4444;">
                 <i class="fas fa-exclamation-triangle" style="font-size: 3rem; margin-bottom: 15px;"></i>
                 <p style="font-size: 1.1rem; font-weight: 600;">Failed to load complaints</p>
@@ -71,7 +69,7 @@ async function loadStaffData() {
                     <i class="fas fa-sync-alt"></i> Retry
                 </button>
             </div>
-        `);
+        `;
     }
 }
 
@@ -83,27 +81,18 @@ function updateStats() {
     const reported = allComplaints.filter(c => c.status === 'reported').length;
 
     // Update KPI card numbers (both by ID and legacy class)
-    $("#statTotalNum").text(totalComplaints);
-    $("#statInProgressNum").text(inProgress);
-    $("#statResolvedNum").text(resolved);
-    $("#statReportedNum").text(reported);
+    document.getElementById('statTotalNum').textContent = totalComplaints;
+    document.getElementById('statInProgressNum').textContent = inProgress;
+    document.getElementById('statResolvedNum').textContent = resolved;
+    document.getElementById('statReportedNum').textContent = reported;
 
-    $(".stat-card").eq(0).find(".stat-number").text(totalComplaints);
-    $(".stat-card").eq(0).find(".stat-label").text("Total Complaints");
 
-    $(".stat-card").eq(1).find(".stat-number").text(inProgress);
-    $(".stat-card").eq(1).find(".stat-label").text("In Progress");
 
-    $(".stat-card").eq(2).find(".stat-number").text(resolved);
-    $(".stat-card").eq(2).find(".stat-label").text("Resolved");
 
-    $(".stat-card").eq(3).find(".stat-number").text(reported);
-    $(".stat-card").eq(3).find(".stat-label").text("Reported (Pending)");
 
     // Update task counter in header
     const pendingCount = totalComplaints - resolved;
-    $("#activeHeaderTaskCount").html(`${pendingCount} Active Task${pendingCount !== 1 ? 's' : ''}`);
-    $(".task-counter span").html(`${pendingCount} Active Task${pendingCount !== 1 ? 's' : ''}`);
+    document.getElementById('activeHeaderTaskCount').innerHTML = `${pendingCount} Active Task${pendingCount !== 1 ? 's' : ''}`;
 }
 
 // Tab switcher handler
@@ -123,8 +112,8 @@ window.switchNavTab = function(tab, event) {
 
 // Complaints display karne ke liye function - DEPARTMENT & CATEGORY VIEW WITH FILTERING
 function displayComplaints() {
-    const complaintsContainer = $("#mainContent");
-    complaintsContainer.empty();
+    const complaintsContainer = document.getElementById('mainContent');
+    complaintsContainer.replaceChildren();
 
     // Filter out invalid items
     const validComplaints = allComplaints.filter(c => c.complaint_id);
@@ -158,20 +147,17 @@ function displayComplaints() {
     }
 
     // Update section title header
-    $("#sectionTitle").html(`<i class="fas fa-layer-group" style="color: #2563eb; margin-right: 8px;"></i>${sectionTitle}`);
-    $(".tasks-header h2").html(`<i class="fas fa-layer-group" style="margin-right: 8px; color: #3b82f6;"></i>${sectionTitle}`);
+    document.getElementById('sectionTitle').innerHTML = `<i class="fas fa-layer-group" style="color: #2563eb; margin-right: 8px;"></i>${sectionTitle}`;
 
     // Update tasks count header
     const pendingCount = displayList.filter(c => c.status !== 'resolved').length;
-    $("#tasksCount").text(`${displayList.length} total • ${pendingCount} pending`);
+    document.getElementById('tasksCount').textContent = `${displayList.length} total • ${pendingCount} pending`;
 
     if (displayList.length === 0) {
-        complaintsContainer.html(`
-            <div style="padding: 48px 20px; text-align: center; color: #64748b; background: rgba(248, 250, 252, 0.7); border-radius: 16px; border: 1.5px dashed #cbd5e1; margin-top: 0.5rem;">
-                <div style="width: 60px; height: 60px; border-radius: 50%; background: #eff6ff; color: #2563eb; display: inline-flex; align-items: center; justify-content: center; font-size: 1.75rem; margin-bottom: 14px;">
-                    <i class="fas ${emptyIcon}"></i>
-                </div>
-                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">${emptyMessage}</h3>
+        complaintsContainer.innerHTML = `
+            <div style="padding: 48px 20px; text-align: center; color: #64748b; background: rgba(248, 250, 252, 0.7); border: 1.5px dashed #cbd5e1; margin-top: 0.5rem;">
+
+                <h3 style=" font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">${emptyMessage}</h3>
                 <p style="font-size: 0.9rem; max-width: 480px; margin: 0 auto 16px auto; color: #64748b;">${emptyHint}</p>
                 ${currentFilterTab !== 'my-tasks' ? `
                     <button onclick="switchNavTab('my-tasks', event)" class="btn-action-primary">
@@ -179,7 +165,7 @@ function displayComplaints() {
                     </button>
                 ` : ''}
             </div>
-        `);
+        `;
         return;
     }
 
@@ -358,7 +344,7 @@ function displayComplaints() {
         });
 
         deptGroupHTML += `</div>`;
-        complaintsContainer.append(deptGroupHTML);
+        complaintsContainer.insertAdjacentHTML('beforeend', deptGroupHTML);
     });
 }
 
@@ -374,7 +360,7 @@ window.openRejectModal = function (complaintId) {
     modal.innerHTML = `
         <div class="admin-modal-box" style="max-width: 520px;">
             <div class="modal-header">
-                <h3 style="margin: 0; font-size: 1.25rem; color: #0f172a; font-family: 'Outfit', sans-serif; display: flex; align-items: center; gap: 8px;">
+                <h3 style="margin: 0; font-size: 1.25rem; color: #0f172a;  display: flex; align-items: center; gap: 8px;">
                     <i class="fas fa-ban" style="color: #ef4444;"></i> Reject Complaint #${complaintId}
                 </h3>
                 <button class="modal-close-btn" onclick="document.getElementById('reject-modal-overlay').remove()">&times;</button>
@@ -391,7 +377,7 @@ window.openRejectModal = function (complaintId) {
                         <button type="button" onclick="document.getElementById('reject-reason-text').value='Insufficient address or location details provided';" class="btn-action-secondary" style="font-size: 12px; padding: 4px 10px;">Incomplete Location</button>
                     </div>
                 </div>
-                <textarea id="reject-reason-text" placeholder="Enter detailed rejection justification (required)..." style="width: 100%; height: 110px; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-family: inherit; font-size: 0.9rem; resize: vertical; box-sizing: border-box;"></textarea>
+                <textarea id="reject-reason-text" placeholder="Enter detailed rejection justification (required)..." style="width: 100%; height: 110px; padding: 10px 12px; border: 1.5px solid #cbd5e1; font-family: inherit; font-size: 0.9rem; resize: vertical; box-sizing: border-box;"></textarea>
                 <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.2rem;">
                     <button class="btn-action-secondary" onclick="document.getElementById('reject-modal-overlay').remove()">Cancel</button>
                     <button class="btn-action-danger" onclick="submitReject(${complaintId})" style="background: #ef4444; color: white;">
@@ -434,23 +420,7 @@ window.submitReject = async function (complaintId) {
     }
 };
 
-window.onload = function () {
-    loadStaffData();
-    setupEventListeners();
-};
-
-function setupEventListeners() {
-    document.querySelectorAll('.rail-nav-item, .nav-item').forEach(item => {
-        item.addEventListener('click', (e) => {
-            const href = item.getAttribute('href');
-            if (href === '#my-tasks' || href === '#assigned-complaints' || href === '#field-updates') {
-                e.preventDefault();
-                const tab = href.replace('#', '');
-                switchNavTab(tab, e);
-            }
-        });
-    });
-}
+document.addEventListener('DOMContentLoaded', loadStaffData);
 
 function setActiveNavItem(activeItem) {
     document.querySelectorAll('.rail-nav-item, .nav-item').forEach(item => {
@@ -552,7 +522,7 @@ function displayWorkers(workers, complaintId) {
                 <button
                     class="assign-btn"
                     onclick="assignWorkerToComplaint(${worker.worker_id}, ${complaintId})"
-                    ${isAssignedToThis ? 'disabled style="opacity:0.6; cursor:not-allowed; padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f1f5f9;"' : 'style="background:linear-gradient(135deg, #2563eb, #1d4ed8); color:white; font-weight:600; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer;"'}
+                    ${isAssignedToThis ? 'disabled style="opacity:0.6; cursor:not-allowed; padding: 6px 12px; border: 1px solid #cbd5e1; background: #f1f5f9;"' : 'style="background:var(--navy); color:white; font-weight:600; padding: 6px 14px; border: none; cursor: pointer;"'}
                 >
                     ${isAssignedToThis ? 'Currently Assigned' : (activeCount > 0 ? `Assign (${activeCount} active)` : 'Assign Worker')}
                 </button>
@@ -710,7 +680,7 @@ window.viewTask = function(taskId) {
             <!-- Header -->
             <div class="modal-header">
                 <div>
-                    <h3 style="margin: 0; font-family: 'Outfit', sans-serif; font-size: 1.35rem; color: #0f172a; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+                    <h3 style="margin: 0;  font-size: 1.35rem; color: #0f172a; font-weight: 800; display: flex; align-items: center; gap: 8px;">
                         <i class="fas fa-ticket-alt" style="color: #2563eb;"></i>
                         Complaint #${complaint.complaint_id}
                     </h3>
@@ -735,7 +705,7 @@ window.viewTask = function(taskId) {
                 </div>
 
                 <!-- Algorithmic Prioritisation & OTP Resolution Block -->
-                <div style="background: linear-gradient(135deg, rgba(37,99,235,0.05) 0%, rgba(245,158,11,0.05) 100%); border: 1.5px solid rgba(59,130,246,0.25); border-radius: 14px; padding: 14px 18px; margin-bottom: 1.25rem;">
+                <div style="background: var(--navy); border: 1.5px solid rgba(59,130,246,0.25); padding: 14px 18px; margin-bottom: 1.25rem;">
                     <div style="font-size: 0.78rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
                         <i class="fas fa-brain" style="color: #3b82f6;"></i> Multi-Factor Priority P(i) & OTP Resolution Audit
                     </div>
@@ -751,7 +721,7 @@ window.viewTask = function(taskId) {
                         <div>
                             <span style="color: #64748b; font-size: 0.75rem; display: block;">Resident OTP:</span>
                             <strong style="color: ${complaint.otp_verified_at ? '#059669' : complaint.resolution_otp ? '#b45309' : '#64748b'};">
-                                ${complaint.otp_verified_at ? '✅ Verified (' + (complaint.resolution_otp || '') + ')' : complaint.resolution_otp ? '🔑 ' + complaint.resolution_otp + ' (Pending)' : 'Not Issued'}
+                                ${complaint.otp_verified_at ? 'Verified (' + (complaint.resolution_otp || '') + ')' : complaint.resolution_otp ? '' + complaint.resolution_otp + ' (Pending)' : 'Not Issued'}
                             </strong>
                         </div>
                         <div>
@@ -766,7 +736,7 @@ window.viewTask = function(taskId) {
                     <h4 style="margin: 0 0 0.5rem 0; color: #0f172a; font-size: 1rem; font-weight: 700;">
                         <i class="fas fa-align-left" style="color: #2563eb; margin-right: 6px;"></i> Citizen Description
                     </h4>
-                    <p style="margin: 0; padding: 1rem; background: #f8fafc; border-radius: 10px; color: #334155; line-height: 1.55; border: 1px solid #e2e8f0;">
+                    <p style="margin: 0; padding: 1rem; background: #f8fafc; color: #334155; line-height: 1.55; border: 1px solid #e2e8f0;">
                         ${complaint.description || 'No description provided'}
                     </p>
                 </div>
@@ -777,20 +747,20 @@ window.viewTask = function(taskId) {
                         <i class="fas fa-map-marker-alt" style="color: #ef4444; margin-right: 6px;"></i> Location Information
                     </h4>
                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
-                        <div style="padding: 0.8rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div style="padding: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <small style="color: #64748b; display: block;">City & State</small>
                             <strong style="color: #1e3a8a;">${complaint.City || 'Indore'}, ${complaint.State || 'MP'}</strong>
                         </div>
-                        <div style="padding: 0.8rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div style="padding: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <small style="color: #64748b; display: block;">Pincode</small>
                             <strong style="color: #1e3a8a;">${complaint.Pincode || '452001'}</strong>
                         </div>
-                        <div style="padding: 0.8rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; grid-column: 1 / -1;">
+                        <div style="padding: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0; grid-column: 1 / -1;">
                             <small style="color: #64748b; display: block;">Specific Address</small>
                             <strong style="color: #1e3a8a;">${complaint.Address_Line || 'Not provided'}</strong>
                         </div>
                         ${complaint.detected_city ? `
-                        <div style="padding: 0.8rem; background: #eef2ff; border-radius: 8px; grid-column: 1 / -1; border-left: 4px solid #6366f1;">
+                        <div style="padding: 0.8rem; background: #eef2ff; grid-column: 1 / -1; border-left: 4px solid #6366f1;">
                             <small style="color: #4338ca; display: block; font-weight: 700;">
                                 <i class="fas fa-location-arrow"></i> System Reverse-Geocoded Location:
                             </small>
@@ -807,7 +777,7 @@ window.viewTask = function(taskId) {
                         <h4 style="margin: 0 0 0.5rem 0; color: #0f172a; font-size: 1rem; font-weight: 700;">
                             <i class="fas fa-user" style="color: #6366f1; margin-right: 6px;"></i> Reported By Resident
                         </h4>
-                        <div style="padding: 1rem; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
+                        <div style="padding: 1rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem;">
                                 <div>
                                     <small style="color: #64748b;">Resident Name:</small>
@@ -832,7 +802,7 @@ window.viewTask = function(taskId) {
                         <h4 style="margin: 0 0 0.5rem 0; color: #0f172a; font-size: 1rem; font-weight: 700;">
                             <i class="fas fa-hard-hat" style="color: #10b981; margin-right: 6px;"></i> Assigned Field Team
                         </h4>
-                        <div style="padding: 1rem; background: #f0fdf4; border-radius: 10px; border-left: 4px solid #10b981;">
+                        <div style="padding: 1rem; background: #f0fdf4; border-left: 4px solid #10b981;">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <div>
                                     <strong style="color: #1e3a8a; font-size: 1.1rem;">${complaint.worker_first_name} ${complaint.worker_last_name || ''}</strong>
@@ -857,8 +827,8 @@ window.viewTask = function(taskId) {
                         <h4 style="margin: 0 0 0.5rem 0; color: #0f172a; font-size: 1rem; font-weight: 700;">
                             <i class="fas fa-image" style="color: #2563eb; margin-right: 6px;"></i> Grievance Photograph
                         </h4>
-                        <img src="${complaint.imageUrl}" alt="Complaint Image"
-                             style="width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; border: 1.5px solid #e2e8f0; cursor: pointer;"
+                        <img loading="lazy" width="640" height="400" src="${complaint.imageUrl}" alt="Complaint Image"
+                             style="width: 100%; max-height: 360px; object-fit: contain; border: 1.5px solid #e2e8f0; cursor: pointer;"
                              onclick="window.open('${complaint.imageUrl}', '_blank')">
                         <p style="margin: 0.4rem 0 0 0; text-align: center; color: #64748b; font-size: 0.82rem;">
                             <i class="fas fa-expand"></i> Click photo to open full resolution
@@ -872,11 +842,11 @@ window.viewTask = function(taskId) {
                         <i class="fas fa-history" style="color: #64748b; margin-right: 6px;"></i> Audit Timeline
                     </h4>
                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
-                        <div style="padding: 0.75rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div style="padding: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <small style="color: #64748b; display: block;">Reported Timestamp</small>
                             <strong style="color: #1e3a8a;">${new Date(complaint.created_at).toLocaleString()}</strong>
                         </div>
-                        <div style="padding: 0.75rem; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div style="padding: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <small style="color: #64748b; display: block;">Last Updated</small>
                             <strong style="color: #1e3a8a;">${new Date(complaint.updated_at).toLocaleString()}</strong>
                         </div>
@@ -972,7 +942,7 @@ async function loadWorkHistory() {
                     complaint.status === 'in-progress' ? '#3b82f6' : '#f59e0b';
 
                 historyHTML += `
-                    <div style="background: white; padding: 1.2rem; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 5px solid ${statusColor}; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+                    <div style="background: white; padding: 1.2rem; border: 1px solid #e2e8f0; border-left: 5px solid ${statusColor}; ">
                         <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.6rem; flex-wrap: wrap; gap: 8px;">
                             <div>
                                 <strong style="color: #1e3a8a; font-size: 1.05rem;">
@@ -982,14 +952,14 @@ async function loadWorkHistory() {
                                     ${complaint.category_name || 'Civic'} • ${complaint.department_name || 'Department'}
                                 </span>
                             </div>
-                            <span style="padding: 3px 10px; background: ${statusColor}18; color: ${statusColor}; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">
+                            <span style="padding: 3px 10px; background: ${statusColor}18; color: ${statusColor}; font-size: 0.78rem; font-weight: 700; text-transform: uppercase;">
                                 ${complaint.status}
                             </span>
                         </div>
                         <div style="font-size: 0.9rem; color: #475569; margin-bottom: 0.75rem;">
                             ${complaint.description || 'No description provided'}
                         </div>
-                        <div style="background: #f8fafc; padding: 0.85rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <div style="background: #f8fafc; padding: 0.85rem; border: 1px solid #e2e8f0;">
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem; font-size: 0.85rem;">
                                 <div>
                                     <small style="color: #64748b; display: block;">Assigned Worker:</small>
@@ -1007,7 +977,7 @@ async function loadWorkHistory() {
                                 <div>
                                     <small style="color: #64748b; display: block;">OTP Status:</small>
                                     <strong style="color: ${complaint.otp_verified_at ? '#059669' : '#b45309'};">
-                                        ${complaint.otp_verified_at ? '✅ Verified' : (complaint.resolution_otp ? '🔑 Code: ' + complaint.resolution_otp : 'Pending')}
+                                        ${complaint.otp_verified_at ? 'Verified' : (complaint.resolution_otp ? 'Code: ' + complaint.resolution_otp : 'Pending')}
                                     </strong>
                                 </div>
                             </div>
@@ -1061,23 +1031,23 @@ window.openGuidelinesModal = function() {
     modal.innerHTML = `
         <div class="admin-modal-box" style="max-width: 620px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
-                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; font-family: 'Outfit', sans-serif;"><i class="fas fa-book" style="color: #2563eb; margin-right: 8px;"></i>Department SOPs & SLA Guidelines</h3>
+                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-book" style="color: #2563eb; margin-right: 8px;"></i>Department SOPs & SLA Guidelines</h3>
                 <button class="modal-close-btn" onclick="document.getElementById('guidelines-submodal').remove()">&times;</button>
             </div>
             <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.92rem; color: #334155; line-height: 1.5;">
-                <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 12px 16px; border-radius: 8px;">
+                <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 12px 16px;">
                     <strong style="color: #065f46;">1. SLA Resolution Timeframes (Research Standard):</strong>
                     <p style="margin: 4px 0 0 0;">Sewage & Water Contamination: 12 hours | Streetlight Grid Outage: 18 hours | Road Pothole Maintenance: 48 hours | Garbage Clearance: 8 hours.</p>
                 </div>
-                <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 16px; border-radius: 8px;">
+                <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px 16px;">
                     <strong style="color: #1e40af;">2. Mandatory GPS Verification Protocol:</strong>
                     <p style="margin: 4px 0 0 0;">Field workers must upload resolution proof photos within a 150-meter radius of citizen's reported GPS coordinates. System automatically flags coordinate discrepancies.</p>
                 </div>
-                <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 8px;">
+                <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 16px;">
                     <strong style="color: #92400e;">3. Citizen OTP Handshake Verification:</strong>
                     <p style="margin: 4px 0 0 0;">Work orders cannot be marked resolved in the field without the resident's 4-digit verification OTP or biometric confirmation on-site.</p>
                 </div>
-                <div style="background: #fdf2f8; border-left: 4px solid #ec4899; padding: 12px 16px; border-radius: 8px;">
+                <div style="background: #fdf2f8; border-left: 4px solid #ec4899; padding: 12px 16px;">
                     <strong style="color: #9d174d;">4. Escalation Ladder:</strong>
                     <p style="margin: 4px 0 0 0;">Unassigned tasks after 50% SLA duration auto-escalate to Level 2 (Department Head), followed by Level 3 (Municipal Commissioner oversight).</p>
                 </div>
@@ -1103,31 +1073,10 @@ window.openEmergencyContactsModal = function() {
     modal.innerHTML = `
         <div class="admin-modal-box" style="max-width: 620px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
-                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; font-family: 'Outfit', sans-serif;"><i class="fas fa-phone-alt" style="color: #10b981; margin-right: 8px;"></i>Municipal Emergency Helplines</h3>
+                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-phone-alt" style="color: #10b981; margin-right: 8px;"></i>Municipal Emergency Helplines</h3>
                 <button class="modal-close-btn" onclick="document.getElementById('contacts-submodal').remove()">&times;</button>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
-                    <div style="font-weight: 700; color: #1e3a8a;"><i class="fas fa-shield-alt" style="color: #3b82f6;"></i> Central Municipal Control</div>
-                    <div style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 4px 0;"><a href="tel:07312537111" style="color: inherit; text-decoration: none;">0731-2537111</a></div>
-                    <small style="color: #64748b;">Toll-free: 1800-233-1311 (24x7)</small>
-                </div>
-                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
-                    <div style="font-weight: 700; color: #0284c7;"><i class="fas fa-water" style="color: #0284c7;"></i> Water Works Emergency</div>
-                    <div style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 4px 0;"><a href="tel:07312539200" style="color: inherit; text-decoration: none;">0731-2539200</a></div>
-                    <small style="color: #64748b;">Rapid Pipeline Repair Cell</small>
-                </div>
-                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
-                    <div style="font-weight: 700; color: #d97706;"><i class="fas fa-bolt" style="color: #f59e0b;"></i> Electricity Board Dispatch</div>
-                    <div style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 4px 0;"><a href="tel:07312444000" style="color: inherit; text-decoration: none;">0731-2444000</a></div>
-                    <small style="color: #64748b;">Grid & High-Tension Breakdown</small>
-                </div>
-                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem;">
-                    <div style="font-weight: 700; color: #059669;"><i class="fas fa-broom" style="color: #10b981;"></i> Solid Waste & Sanitation</div>
-                    <div style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin: 4px 0;"><a href="tel:07312541122" style="color: inherit; text-decoration: none;">0731-2541122</a></div>
-                    <small style="color: #64748b;">Waste Management Quick Action</small>
-                </div>
-            </div>
+            <p>This student project has no emergency service or verified department numbers.</p>
             <div style="text-align: right; margin-top: 1.5rem;">
                 <button onclick="document.getElementById('contacts-submodal').remove()" class="btn-action-primary">Close</button>
             </div>
@@ -1149,37 +1098,37 @@ window.openEquipmentChecklistModal = function() {
     modal.innerHTML = `
         <div class="admin-modal-box" style="max-width: 580px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
-                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; font-family: 'Outfit', sans-serif;"><i class="fas fa-wrench" style="color: #f59e0b; margin-right: 8px;"></i>Field Equipment Readiness Checklist</h3>
+                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-wrench" style="color: #f59e0b; margin-right: 8px;"></i>Field Equipment Readiness Checklist</h3>
                 <button class="modal-close-btn" onclick="document.getElementById('checklist-submodal').remove()">&times;</button>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem;">
-                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; border-radius: 8px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2563eb;">
                     <span>Hi-Vis Reflective Safety Jacket & Helmet</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; border-radius: 8px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2563eb;">
                     <span>Heavy-duty Pipe Wrench Set (18" & 24") & Thread Seal</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; border-radius: 8px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2563eb;">
                     <span>Insulated Electrician Multimeter & Rubber Gloves (Class 0)</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; border-radius: 8px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
                     <input type="checkbox" style="width: 18px; height: 18px; accent-color: #2563eb;">
                     <span>Submersible Dewatering Water Pump & Hose Unit</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; border-radius: 8px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
                     <input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2563eb;">
                     <span>Field Smartphone with Municipal Camera & GPS enabled</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; border-radius: 8px; cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
                     <input type="checkbox" style="width: 18px; height: 18px; accent-color: #2563eb;">
                     <span>Traffic Safety Warning Cones & Caution Tape Roll</span>
                 </label>
             </div>
             <div style="text-align: right; margin-top: 1.5rem;">
-                <button onclick="alert('Equipment verification saved to field log.'); document.getElementById('checklist-submodal').remove();" class="btn-action-primary">Save Checklist</button>
+                <button onclick="alert('Checklist reviewed in this demo.'); document.getElementById('checklist-submodal').remove();" class="btn-action-primary">Save Checklist</button>
             </div>
         </div>
     `;
@@ -1239,7 +1188,7 @@ async function loadApiLogs() {
                         <i class="fas fa-lock" style="font-size: 2.5rem; margin-bottom: 0.75rem;"></i>
                         <p style="font-weight: 700; font-size: 1.1rem;">Official Authentication Required</p>
                         <p style="color: #64748b; font-size: 0.9rem;">Your session token is missing or expired.</p>
-                        <a href="/official/login" style="display:inline-block; margin-top:10px; padding:8px 18px; background:#1e40af; color:white; border-radius:8px; text-decoration:none; font-weight: 600;">
+                        <a href="/official/login" style="display:inline-block; margin-top:10px; padding:8px 18px; background:#1e40af; color:white; text-decoration:none; font-weight: 600;">
                             Login as Official
                         </a>
                     </div>
@@ -1283,17 +1232,17 @@ async function loadApiLogs() {
                 }[log.method] || '#64748b';
 
                 html += `
-                    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                    <div style="background: white; border: 1px solid #e2e8f0; padding: 1rem; ">
                         <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.6rem; flex-wrap: wrap; gap: 8px;">
                             <div style="flex: 1; min-width: 250px;">
                                 <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap;">
-                                    <span style="padding: 2px 7px; background: ${methodColor}; color: white; border-radius: 4px; font-size: 0.72rem; font-weight: 800;">
+                                    <span style="padding: 2px 7px; background: ${methodColor}; color: white; font-size: 0.72rem; font-weight: 800;">
                                         ${log.method}
                                     </span>
-                                    <span style="padding: 2px 7px; background: ${userTypeBadge.bg}; color: white; border-radius: 4px; font-size: 0.72rem; font-weight: 600;">
+                                    <span style="padding: 2px 7px; background: ${userTypeBadge.bg}; color: white; font-size: 0.72rem; font-weight: 600;">
                                         ${userTypeBadge.text}
                                     </span>
-                                    <span style="padding: 2px 7px; background: ${statusColor}18; color: ${statusColor}; border: 1px solid ${statusColor}40; border-radius: 4px; font-size: 0.72rem; font-weight: 700;">
+                                    <span style="padding: 2px 7px; background: ${statusColor}18; color: ${statusColor}; border: 1px solid ${statusColor}40; font-size: 0.72rem; font-weight: 700;">
                                         Status: ${log.response_status || 200}
                                     </span>
                                 </div>
@@ -1318,7 +1267,7 @@ async function loadApiLogs() {
                                 <summary style="cursor: pointer; color: #3b82f6; font-size: 0.82rem; font-weight: 700;">
                                     <i class="fas fa-arrow-up"></i> Request Payload
                                 </summary>
-                                <pre style="background: #f8fafc; padding: 0.6rem; border-radius: 6px; margin-top: 0.35rem; font-size: 0.78rem; overflow-x: auto; max-height: 150px; border: 1px solid #e2e8f0;">${log.request_body}</pre>
+                                <pre style="background: #f8fafc; padding: 0.6rem; margin-top: 0.35rem; font-size: 0.78rem; overflow-x: auto; max-height: 150px; border: 1px solid #e2e8f0;">${log.request_body}</pre>
                             </details>
                         ` : ''}
 
@@ -1327,7 +1276,7 @@ async function loadApiLogs() {
                                 <summary style="cursor: pointer; color: #10b981; font-size: 0.82rem; font-weight: 700;">
                                     <i class="fas fa-arrow-down"></i> Response Summary
                                 </summary>
-                                <pre style="background: #f0fdf4; padding: 0.6rem; border-radius: 6px; margin-top: 0.35rem; font-size: 0.78rem; overflow-x: auto; max-height: 150px; border: 1px solid #bbf7d0;">${log.response_data}</pre>
+                                <pre style="background: #f0fdf4; padding: 0.6rem; margin-top: 0.35rem; font-size: 0.78rem; overflow-x: auto; max-height: 150px; border: 1px solid #bbf7d0;">${log.response_data}</pre>
                             </details>
                         ` : ''}
                     </div>
@@ -1353,7 +1302,7 @@ async function loadApiLogs() {
                 <p style="font-weight: 700; font-size: 1.1rem;">Failed to load API logs</p>
                 <small style="color: #64748b;">${error.message}</small>
                 <div style="margin-top: 15px;">
-                    <button onclick="loadApiLogs()" style="padding: 6px 16px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                    <button onclick="loadApiLogs()" style="padding: 6px 16px; background: #3b82f6; color: white; border: none; cursor: pointer; font-weight: 600;">
                         <i class="fas fa-sync-alt"></i> Try Again
                     </button>
                 </div>
@@ -1382,19 +1331,19 @@ async function loadApiStats() {
         if (data.success && data.stats) {
             const stats = data.stats;
             statsContainer.innerHTML = `
-                <div style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 1rem; border-radius: 10px; color: white;">
+                <div style="background: var(--navy); padding: 1rem; color: white;">
                     <div style="font-size: 1.4rem; font-weight: 800;">${stats.total_requests || 0}</div>
                     <div style="font-size: 0.82rem; opacity: 0.9;">Total Requests</div>
                 </div>
-                <div style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); padding: 1rem; border-radius: 10px; color: white;">
+                <div style="background: var(--navy); padding: 1rem; color: white;">
                     <div style="font-size: 1.4rem; font-weight: 800;">${stats.successful_requests || 0}</div>
                     <div style="font-size: 0.82rem; opacity: 0.9;">Successful (2xx/3xx)</div>
                 </div>
-                <div style="background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); padding: 1rem; border-radius: 10px; color: white;">
+                <div style="background: var(--navy); padding: 1rem; color: white;">
                     <div style="font-size: 1.4rem; font-weight: 800;">${stats.citizen_requests || 0}</div>
                     <div style="font-size: 0.82rem; opacity: 0.9;">Citizen Inquiries</div>
                 </div>
-                <div style="background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); padding: 1rem; border-radius: 10px; color: white;">
+                <div style="background: var(--navy); padding: 1rem; color: white;">
                     <div style="font-size: 1.4rem; font-weight: 800;">${stats.unique_users || 0}</div>
                     <div style="font-size: 0.82rem; opacity: 0.9;">Active Users</div>
                 </div>
@@ -1417,12 +1366,12 @@ window.reportIssue = function() {
     modal.innerHTML = `
         <div class="admin-modal-box" style="max-width: 520px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
-                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; font-family: 'Outfit', sans-serif;"><i class="fas fa-exclamation-circle" style="color: #ef4444; margin-right: 8px;"></i>Report Field Obstacle</h3>
+                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-exclamation-circle" style="color: #ef4444; margin-right: 8px;"></i>Report Field Obstacle</h3>
                 <button class="modal-close-btn" onclick="document.getElementById('report-issue-modal').remove()">&times;</button>
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-weight: 700; font-size: 0.85rem; color: #1e293b; margin-bottom: 6px;">Obstacle Classification:</label>
-                <select id="issue-category-select" style="width: 100%; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: inherit;">
+                <select id="issue-category-select" style="width: 100%; padding: 8px 12px; border: 1.5px solid #cbd5e1; font-family: inherit;">
                     <option value="equipment_failure">Equipment / Machinery Breakdown</option>
                     <option value="access_blocked">Site Access Blocked / Traffic Diversion Needed</option>
                     <option value="weather_delay">Severe Rain / Waterlogging Delay</option>
@@ -1432,7 +1381,7 @@ window.reportIssue = function() {
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-weight: 700; font-size: 0.85rem; color: #1e293b; margin-bottom: 6px;">Detailed Situation Report:</label>
-                <textarea id="issue-description-text" placeholder="Explain the obstacle and required action..." style="width: 100%; height: 100px; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
+                <textarea id="issue-description-text" placeholder="Explain the obstacle and required action..." style="width: 100%; height: 100px; padding: 10px 12px; border: 1.5px solid #cbd5e1; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
                 <button onclick="document.getElementById('report-issue-modal').remove()" class="btn-action-secondary">Cancel</button>
@@ -1481,12 +1430,12 @@ window.requestSupport = function() {
     modal.innerHTML = `
         <div class="admin-modal-box" style="max-width: 520px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
-                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; font-family: 'Outfit', sans-serif;"><i class="fas fa-hands-helping" style="color: #2563eb; margin-right: 8px;"></i>Request Supervisor Support</h3>
+                <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-hands-helping" style="color: #2563eb; margin-right: 8px;"></i>Request Supervisor Support</h3>
                 <button class="modal-close-btn" onclick="document.getElementById('request-support-modal').remove()">&times;</button>
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-weight: 700; font-size: 0.85rem; color: #1e293b; margin-bottom: 6px;">Support Needed:</label>
-                <select id="support-type-select" style="width: 100%; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: inherit;">
+                <select id="support-type-select" style="width: 100%; padding: 8px 12px; border: 1.5px solid #cbd5e1; font-family: inherit;">
                     <option value="backup_crew">Backup Workforce & Specialists</option>
                     <option value="heavy_machinery">Heavy Machinery / Crane / Excavator</option>
                     <option value="police_support">Traffic Police Assistance</option>
@@ -1495,7 +1444,7 @@ window.requestSupport = function() {
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-weight: 700; font-size: 0.85rem; color: #1e293b; margin-bottom: 6px;">Support Request Details:</label>
-                <textarea id="support-description-text" placeholder="Specify location, urgency, and requirements..." style="width: 100%; height: 100px; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
+                <textarea id="support-description-text" placeholder="Specify location, urgency, and requirements..." style="width: 100%; height: 100px; padding: 10px 12px; border: 1.5px solid #cbd5e1; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
                 <button onclick="document.getElementById('request-support-modal').remove()" class="btn-action-secondary">Cancel</button>
@@ -1561,7 +1510,7 @@ window.updateLocation = function() {
                 });
             } catch (e) {}
 
-            alert(`📍 Official Work Location Updated!\n\nLatitude: ${lat.toFixed(6)}\nLongitude: ${lon.toFixed(6)}\nAccuracy: ±${acc} meters\n\nYour position has been updated on the Municipal GIS command dashboard.`);
+            alert(`Official Work Location Updated!\n\nLatitude: ${lat.toFixed(6)}\nLongitude: ${lon.toFixed(6)}\nAccuracy: ±${acc} meters\n\nYour position has been updated on the Municipal GIS command dashboard.`);
         },
         function (error) {
             if (btn) btn.style.opacity = '1';
@@ -1586,7 +1535,7 @@ function initSpeechRecognition() {
 
         recognition.onstart = function () {
             isRecording = true;
-            console.log('🎤 Voice recognition started');
+            console.log('Voice recognition started');
         };
 
         recognition.onresult = function (event) {
@@ -1651,7 +1600,7 @@ window.voiceUpdate = function() {
                         body: JSON.stringify({ action_type: 'voice_progress_note', message: captured })
                     });
                 } catch (e) {}
-                alert(`🎤 Voice Update Saved:\n\n"${captured}"\n\nRecorded to Department Log.`);
+                alert(`Voice Update Saved:\n\n"${captured}"\n\nRecorded to Department Log.`);
                 voiceTranscript = '';
             } else {
                 alert('No speech detected. Please try again.');
@@ -1660,11 +1609,11 @@ window.voiceUpdate = function() {
     } else {
         voiceTranscript = '';
         recognition.start();
-        alert('🎤 Listening...\n\nSpeak your field progress update clearly now.\nClick "Voice Update" again when finished to save.');
+        alert('Listening...\n\nSpeak your field progress update clearly now.\nClick "Voice Update" again when finished to save.');
     }
 };
 
-$(document).ready(function () {
+document.addEventListener('DOMContentLoaded', function () {
     initSpeechRecognition();
 });
 
@@ -1708,13 +1657,13 @@ window.loadOfficialAppointments = async function(selectedFilter = 'all') {
             let html = `
                 <!-- Filter Pills -->
                 <div style="display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap;">
-                    <button onclick="loadOfficialAppointments('all')" style="padding: 6px 14px; border-radius: 8px; border: 1.5px solid #3b82f6; background: ${selectedFilter === 'all' ? '#3b82f6' : 'white'}; color: ${selectedFilter === 'all' ? 'white' : '#3b82f6'}; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+                    <button onclick="loadOfficialAppointments('all')" style="padding: 6px 14px; border: 1.5px solid #3b82f6; background: ${selectedFilter === 'all' ? '#3b82f6' : 'white'}; color: ${selectedFilter === 'all' ? 'white' : '#3b82f6'}; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
                         All Citywide (${allApts.length})
                     </button>
-                    <button onclick="loadOfficialAppointments('my_dept')" style="padding: 6px 14px; border-radius: 8px; border: 1.5px solid #059669; background: ${selectedFilter === 'my_dept' ? '#059669' : 'white'}; color: ${selectedFilter === 'my_dept' ? 'white' : '#059669'}; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+                    <button onclick="loadOfficialAppointments('my_dept')" style="padding: 6px 14px; border: 1.5px solid #059669; background: ${selectedFilter === 'my_dept' ? '#059669' : 'white'}; color: ${selectedFilter === 'my_dept' ? 'white' : '#059669'}; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
                         My Department (${myDeptCount})
                     </button>
-                    <button onclick="loadOfficialAppointments('confirmed')" style="padding: 6px 14px; border-radius: 8px; border: 1.5px solid #f59e0b; background: ${selectedFilter === 'confirmed' ? '#f59e0b' : 'white'}; color: ${selectedFilter === 'confirmed' ? 'white' : '#f59e0b'}; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+                    <button onclick="loadOfficialAppointments('confirmed')" style="padding: 6px 14px; border: 1.5px solid #f59e0b; background: ${selectedFilter === 'confirmed' ? '#f59e0b' : 'white'}; color: ${selectedFilter === 'confirmed' ? 'white' : '#f59e0b'}; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
                         Confirmed Active (${confirmedCount})
                     </button>
                 </div>
@@ -1731,13 +1680,13 @@ window.loadOfficialAppointments = async function(selectedFilter = 'all') {
                     const statusColor = isCompleted ? '#10b981' : isCancelled ? '#ef4444' : '#3b82f6';
 
                     html += `
-                        <div style="background: #f8fafc; border: 1.5px solid ${apt.is_my_department === 1 ? '#93c5fd' : '#e2e8f0'}; border-radius: 14px; padding: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: ${apt.is_my_department === 1 ? '0 4px 14px rgba(59, 130, 246, 0.08)' : 'none'};">
+                        <div style="background: #f8fafc; border: 1.5px solid ${apt.is_my_department === 1 ? '#93c5fd' : '#e2e8f0'}; padding: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; ">
                             <div style="flex: 1; min-width: 260px;">
                                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
-                                    <span style="background: white; border: 1px solid #cbd5e1; font-family: monospace; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 0.85rem; color: #1e3a8a;">${apt.token_number}</span>
-                                    <span style="background: #eff6ff; color: #1d4ed8; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 0.78rem; border: 1px solid #bfdbfe;"><i class="fas fa-building"></i> ${apt.department_name}</span>
-                                    ${apt.is_my_department === 1 ? '<span style="background: #dcfce7; color: #15803d; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; border: 1px solid #86efac;"><i class="fas fa-check"></i> My Department</span>' : ''}
-                                    <span style="background: ${statusColor}15; color: ${statusColor}; font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; text-transform: uppercase;">${apt.status}</span>
+                                    <span style="background: white; border: 1px solid #cbd5e1; font-family: monospace; font-weight: 700; padding: 2px 8px; font-size: 0.85rem; color: #1e3a8a;">${apt.token_number}</span>
+                                    <span style="background: #eff6ff; color: #1d4ed8; font-weight: 700; padding: 2px 8px; font-size: 0.78rem; border: 1px solid #bfdbfe;"><i class="fas fa-building"></i> ${apt.department_name}</span>
+                                    ${apt.is_my_department === 1 ? '<span style="background: #dcfce7; color: #15803d; font-weight: 700; padding: 2px 8px; font-size: 0.75rem; border: 1px solid #86efac;"><i class="fas fa-check"></i> My Department</span>' : ''}
+                                    <span style="background: ${statusColor}15; color: ${statusColor}; font-weight: 700; padding: 2px 10px; font-size: 0.75rem; text-transform: uppercase;">${apt.status}</span>
                                 </div>
                                 <div style="font-size: 1.05rem; font-weight: 700; color: #0f172a;">
                                     ${apt.First_name} ${apt.Last_name || ''}
@@ -1755,8 +1704,8 @@ window.loadOfficialAppointments = async function(selectedFilter = 'all') {
                                 <div style="font-size: 0.82rem; color: #64748b; margin-top: 2px;"><i class="fas fa-clock"></i> ${apt.time_slot}</div>
                                 ${!isCompleted && !isCancelled ? `
                                     <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px;">
-                                        <button onclick="updateOfficialAppointmentStatus(${apt.appointment_id}, 'completed')" style="padding: 6px 12px; background: #10b981; color: white; border: none; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;"><i class="fas fa-check"></i> Complete</button>
-                                        <button onclick="updateOfficialAppointmentStatus(${apt.appointment_id}, 'cancelled')" style="padding: 6px 12px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Cancel</button>
+                                        <button onclick="updateOfficialAppointmentStatus(${apt.appointment_id}, 'completed')" style="padding: 6px 12px; background: #10b981; color: white; border: none; font-size: 0.78rem; font-weight: 600; cursor: pointer;"><i class="fas fa-check"></i> Complete</button>
+                                        <button onclick="updateOfficialAppointmentStatus(${apt.appointment_id}, 'cancelled')" style="padding: 6px 12px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Cancel</button>
                                     </div>
                                 ` : ''}
                             </div>

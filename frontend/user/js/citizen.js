@@ -9,6 +9,7 @@ const TRANSLATIONS = {
         logo: 'नागरिक पोर्टल',
         quick_actions: 'त्वरित क्रियाएँ',
         report_issue: 'समस्या की रिपोर्ट करें',
+        view_complaints: 'शिकायतें देखें',
         track_complaint: 'शिकायत ट्रैक करें',
         pay_bill: 'बिल भुगतान',
         request_certificate: 'प्रमाण पत्र का अनुरोध',
@@ -16,7 +17,7 @@ const TRANSLATIONS = {
         voice_assistant: 'वॉइस सहायक',
         click_to_speak: 'बोलने के लिए क्लिक करें',
         my_area_problems: 'मेरे क्षेत्र की समस्याएँ',
-        bills_dues: 'बिल और बकाया',
+        bills_dues: 'शिकायतों का सारांश',
         my_recent_complaints: 'मेरी हाल की शिकायतें',
         all_my_complaints: 'मेरी सभी शिकायतें',
         view_all: 'सभी देखें',
@@ -60,11 +61,12 @@ function translatePage(lang) {
     const selSet = [
         { sel: '.logo span', key: 'logo' },
         { sel: '.quick-actions h3', key: 'quick_actions' },
-        { sel: '.action-btn:nth-child(1) span', key: 'report_issue' },
-        { sel: '.action-btn:nth-child(2) span', key: 'track_complaint' },
-        { sel: '.action-btn:nth-child(3) span', key: 'pay_bill' },
-        { sel: '.action-btn:nth-child(4) span', key: 'request_certificate' },
-        { sel: '.action-btn:nth-child(5) span', key: 'book_appointment' },
+        { sel: '.action-buttons .action-btn:nth-child(1) span', key: 'report_issue' },
+        { sel: '.action-buttons .action-btn:nth-child(2) span', key: 'view_complaints' },
+        { sel: '.action-buttons .action-btn:nth-child(3) span', key: 'track_complaint' },
+        { sel: '.action-buttons .action-btn:nth-child(4) span', key: 'pay_bill' },
+        { sel: '.action-buttons .action-btn:nth-child(5) span', key: 'request_certificate' },
+        { sel: '.action-buttons .action-btn:nth-child(6) span', key: 'book_appointment' },
         { sel: '.voice-assistant h4', key: 'voice_assistant' },
         { sel: '#voiceStatus', key: 'click_to_speak' },
         { sel: '.alert-card .card-header h3', key: 'my_area_problems' },
@@ -75,7 +77,7 @@ function translatePage(lang) {
         { sel: '#report-issue-form label[for="issue-category"]', key: 'select_category' },
         { sel: '#report-issue-form label[for="issue-department"]', key: 'select_department' },
         { sel: '#report-issue-form label[for="issue-description"]', key: 'description' },
-        { sel: '#report-issue-modal button[type="submit"]', key: 'submit' },
+        { sel: '#submit-complaint-btn', key: 'submit' },
         { sel: '.fetch-problems-btn span', key: 'fetch_problems' },
         { sel: '#notificationsPanel .panel-header h3', key: 'notifications' }
     ];
@@ -118,6 +120,21 @@ function setLanguage(lang) {
     if (dept) dept.querySelector('option') && (dept.querySelector('option').textContent = TRANSLATIONS[lang].select_department);
 }
 
+// Display only the stages supported by this complaint's status and assignment.
+function complaintTimeline(complaint, assigned, verified) {
+    const status = (complaint.status || 'pending').toLowerCase();
+    const resolved = status === 'resolved';
+    const progress = ['in-progress', 'inprogress'].includes(status);
+    const rejected = status === 'rejected';
+    const steps = rejected ? ['Reported', 'Rejected'] : ['Reported', 'Assigned', 'In progress', 'Resolved'];
+    if (resolved && verified) steps.push('Closed');
+    const current = rejected || resolved ? steps.length - 1 : progress ? 2 : assigned ? 1 : 0;
+    return `<ol class="timeline" aria-label="Complaint progress">
+        ${steps.map((label, index) => `<li class="${index <= current ? 'reached' : ''} ${label.toLowerCase()}"
+            ${index === current ? 'aria-current="step"' : ''}>${label}</li>`).join('')}
+    </ol>`;
+}
+
 // Load departments and categories on page load
 document.addEventListener('DOMContentLoaded', function () {
     // set language selector
@@ -158,9 +175,9 @@ async function loadDepartments() {
             option.textContent = dept.Name;
             departmentSelect.appendChild(option);
         });
-        console.log('✅ Departments loaded:', data.departments.length);
+        console.log('Departments loaded:', data.departments.length);
     } catch (error) {
-        console.error('❌ Error loading departments:', error);
+        console.error('Error loading departments:', error);
     }
 }
 
@@ -180,9 +197,9 @@ async function loadCategories() {
             option.textContent = cat.Name;
             categorySelect.appendChild(option);
         });
-        console.log('✅ Categories loaded:', data.categories.length);
+        console.log('Categories loaded:', data.categories.length);
     } catch (error) {
-        console.error('❌ Error loading categories:', error);
+        console.error('Error loading categories:', error);
     }
 }
 
@@ -225,14 +242,14 @@ async function loadUserComplaints() {
         }
 
         if (complaints) {
-            console.log('✅ Complaints loaded:', complaints.length);
+            console.log('Complaints loaded:', complaints.length);
             window.allCitizenComplaints = complaints;
             displayComplaints(complaints);
             displayAllComplaintsInDashboard(complaints);
             updateQuickStats(complaints);
         }
     } catch (error) {
-        console.error('❌ Error loading complaints:', error);
+        console.error('Error loading complaints:', error);
     }
 }
 
@@ -270,7 +287,7 @@ function displayAllComplaintsInDashboard(complaints) {
 
     complaints.forEach(complaint => {
         const rawStatus = (complaint.status || 'pending').toLowerCase();
-        const statusClass = rawStatus === 'resolved' ? 'resolved' :
+        const statusClass = rawStatus === 'rejected' ? 'rejected' : rawStatus === 'resolved' ? 'resolved' :
             (rawStatus === 'in-progress' || rawStatus === 'inprogress') ? 'in-progress' : 'pending';
         const statusText = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).replace('-', ' ');
 
@@ -298,31 +315,6 @@ function displayAllComplaintsInDashboard(complaints) {
         const workerName = hasWorker ? `${complaint.worker_first_name} ${complaint.worker_last_name}` : null;
         const workerPhone = hasWorker ? complaint.worker_phone : null;
 
-        // Stepper state calculations
-        let stageClass = 'stage-reported';
-        let node1 = 'completed';
-        let node2 = '';
-        let node3 = '';
-        let node4 = '';
-
-        if (rawStatus === 'resolved') {
-            stageClass = 'stage-resolved';
-            node2 = 'completed';
-            node3 = 'completed';
-            node4 = 'completed';
-        } else if (rawStatus === 'in-progress' || rawStatus === 'inprogress') {
-            stageClass = 'stage-in-progress';
-            node2 = 'completed';
-            node3 = 'active-progress';
-        } else if (hasWorker) {
-            stageClass = 'stage-assigned';
-            node2 = 'completed';
-            node3 = 'active-pending';
-        } else {
-            stageClass = 'stage-reported';
-            node1 = 'active-pending';
-        }
-
         const isOtpVerified = !!complaint.otp_verified_at;
         const hasOtp = !!complaint.resolution_otp;
 
@@ -331,25 +323,25 @@ function displayAllComplaintsInDashboard(complaints) {
 
         complaintCard.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.8rem; gap: 0.75rem; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 220px;">
+                        <div style="flex: 1 1 230px;">
                             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 0.35rem; flex-wrap: wrap;">
-                                <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #2563eb; background: rgba(37, 99, 235, 0.1); padding: 3px 8px; border-radius: 6px;">
+                                <span style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #2563eb; background: rgba(37, 99, 235, 0.1); padding: 3px 8px;">
                                     ID #${complaint.complaint_id}
                                 </span>
                                 <span style="font-size: 0.75rem; color: #64748b; font-weight: 500;">
                                     ${complaint.department_name || 'General Municipal'}
                                 </span>
-                                <span style="font-size: 0.72rem; font-weight: 700; color: ${pColor}; background: ${pBg}; border: 1px solid ${pBorder}; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+                                <span style="font-size: 0.72rem; font-weight: 700; color: ${pColor}; background: ${pBg}; border: 1px solid ${pBorder}; padding: 2px 7px; display: inline-flex; align-items: center; gap: 4px;">
                                     <i class="fas fa-fire"></i> Priority P(i): ${pScore} (${sev})
                                 </span>
                             </div>
-                            <h4 style="color: #0f172a; margin: 0; font-size: 1.15rem; font-weight: 700; font-family: 'Outfit', sans-serif; display: flex; align-items: center; gap: 8px;">
+                            <h4 style="color: #0f172a; margin: 0; font-size: 1.15rem; font-weight: 700;  display: flex; align-items: center; gap: 8px;">
                                 <i class="fas fa-ticket-alt" style="color: #2563eb; font-size: 1rem;"></i>
                                 ${complaint.category_name || 'Complaint'}
                             </h4>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <button type="button" onclick="trackSpecificComplaint(${complaint.complaint_id})" style="padding: 4px 10px; background: rgba(37, 99, 235, 0.08); color: #2563eb; border: 1.5px solid rgba(37, 99, 235, 0.25); border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s ease;" title="Track resolution progress">
+                            <button type="button" onclick="trackSpecificComplaint(${complaint.complaint_id})" style="padding: 4px 10px; background: rgba(37, 99, 235, 0.08); color: #2563eb; border: 1.5px solid rgba(37, 99, 235, 0.25); font-size: 0.76rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;" title="Track resolution progress">
                                 <i class="fas fa-route"></i> Track Status
                             </button>
                             <span class="status ${statusClass}" style="margin: 0; flex-shrink: 0;">
@@ -359,64 +351,42 @@ function displayAllComplaintsInDashboard(complaints) {
                         </div>
                     </div>
 
-                    <!-- 3D Progress Stepper -->
-                    <div class="complaint-stepper">
-                        <div class="stepper-track-bg"></div>
-                        <div class="stepper-track-fill ${stageClass}"></div>
-                        <div class="stepper-node ${node1}">
-                            <div class="stepper-dot"><i class="fas fa-check" style="font-size:8px;"></i></div>
-                            <span class="stepper-label">Reported</span>
-                        </div>
-                        <div class="stepper-node ${node2}">
-                            <div class="stepper-dot">${node2 === 'completed' ? '<i class="fas fa-check" style="font-size:8px;"></i>' : '2'}</div>
-                            <span class="stepper-label">Assigned</span>
-                        </div>
-                        <div class="stepper-node ${node3}">
-                            <div class="stepper-dot">${node3 === 'completed' ? '<i class="fas fa-check" style="font-size:8px;"></i>' : '3'}</div>
-                            <span class="stepper-label">In Progress</span>
-                        </div>
-                        <div class="stepper-node ${node4}">
-                            <div class="stepper-dot">${node4 === 'completed' ? '<i class="fas fa-check" style="font-size:8px;"></i>' : '4'}</div>
-                            <span class="stepper-label">Resolved</span>
-                        </div>
-                    </div>
+                    ${complaintTimeline(complaint, hasWorker, isOtpVerified)}
 
-                    <p style="color: #334155; margin: 1rem 0; line-height: 1.6; font-size: 0.95rem; background: rgba(248, 250, 252, 0.8); padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid rgba(226, 232, 240, 0.6);">
+                    <p style="color: #334155; margin: 1rem 0; line-height: 1.6; font-size: 0.95rem; background: rgba(248, 250, 252, 0.8); padding: 0.85rem 1rem; border: 1px solid rgba(226, 232, 240, 0.6);">
                         ${complaint.description}
                     </p>
 
                     <!-- SLA & Tracking Info -->
-                    <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: #64748b; background: rgba(241, 245, 249, 0.6); padding: 6px 12px; border-radius: 8px; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 6px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: #64748b; background: rgba(241, 245, 249, 0.6); padding: 6px 12px; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 6px;">
                         <span><i class="fas fa-clock" style="color: #f59e0b;"></i> SLA Target: <strong>${slaDue}</strong></span>
                         ${complaint.duplicates_count ? `<span><i class="fas fa-users" style="color: #6366f1;"></i> ${complaint.duplicates_count} similar reports</span>` : ''}
                     </div>
 
                     <!-- ON-SITE RESIDENT OTP VERIFICATION BLOCK (Research Paper Section V-E) -->
                     ${isOtpVerified ? `
-                        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 0.84rem; color: #065f46; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 10px 14px; margin: 10px 0; font-size: 0.84rem; color: #065f46; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                             <span style="display: flex; align-items: center; gap: 6px;">
                                 <i class="fas fa-check-double" style="color: #10b981; font-size: 1rem;"></i> Resolution Confirmed via Resident OTP (${complaint.resolution_otp || 'Verified'})
                             </span>
                             <span style="font-size: 0.75rem; color: #047857;">Ticket Concluded</span>
                         </div>
                     ` : hasOtp ? `
-                        <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.08) 100%); border: 1.5px solid #10b981; border-radius: 12px; padding: 12px 16px; margin: 12px 0;">
+                        <div style="background: var(--navy); border: 1.5px solid #10b981; padding: 12px 16px; margin: 12px 0;">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                                 <div>
                                     <div style="font-weight: 700; color: #065f46; font-size: 0.92rem;"><i class="fas fa-key"></i> On-Site Resident Resolution OTP</div>
                                     <div style="font-size: 0.78rem; color: #047857; margin-top: 2px;">Share with field worker or verify below once work is finished:</div>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 6px;">
-                                    <div style="background: white; padding: 6px 14px; border-radius: 8px; border: 2px dashed #10b981; font-family: monospace; font-size: 1.25rem; font-weight: 800; color: #065f46; letter-spacing: 2.5px;">
+                                    <div style="background: white; padding: 6px 14px; border: 2px dashed #10b981; font-family: monospace; font-size: 1.25rem; font-weight: 800; color: #065f46; letter-spacing: 2.5px;">
                                         ${complaint.resolution_otp}
                                     </div>
-                                    <button type="button" onclick="copyOtpToClipboard('${complaint.resolution_otp}')" title="Copy OTP code" style="padding: 7px 10px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 8px; cursor: pointer; font-size: 0.85rem;">
-                                        <i class="fas fa-copy"></i>
-                                    </button>
+                                    <button type="button" onclick="copyOtpToClipboard('${complaint.resolution_otp}')" title="Copy OTP code" style="padding: 7px 10px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; font-size: 0.85rem;">Copy OTP</button>
                                 </div>
                             </div>
                             <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button onclick="citizenVerifyOTP(${complaint.complaint_id}, '${complaint.resolution_otp}', '${(complaint.category_name || 'Complaint').replace(/'/g, "\\'")}')" style="padding: 7px 16px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 600; font-size: 0.83rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(16,185,129,0.3);">
+                                <button onclick="citizenVerifyOTP(${complaint.complaint_id}, '${complaint.resolution_otp}', '${(complaint.category_name || 'Complaint').replace(/'/g, "\\'")}')" style="padding: 7px 16px; background: #10b981; color: white; border: none; font-weight: 600; font-size: 0.83rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; ">
                                     <i class="fas fa-check-circle"></i> Verify Work Done via OTP
                                 </button>
                             </div>
@@ -424,18 +394,16 @@ function displayAllComplaintsInDashboard(complaints) {
                     ` : ''}
 
                     ${hasWorker ? `
-                        <div style="background: linear-gradient(135deg, rgba(219, 234, 254, 0.6) 0%, rgba(238, 242, 255, 0.85) 100%); padding: 1.1rem; border-radius: 14px; margin: 1rem 0; border: 1px solid rgba(191, 219, 254, 0.8); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.06);">
+                        <div style="background: var(--navy); padding: 1.1rem; margin: 1rem 0; border: 1px solid rgba(191, 219, 254, 0.8); ">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem;">
                                 <div style="display: flex; align-items: center; gap: 0.65rem;">
-                                    <div style="width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);">
-                                        <i class="fas fa-hard-hat"></i>
-                                    </div>
+
                                     <div>
                                         <span style="font-weight: 700; color: #1e3a8a; font-size: 0.95rem; display: block;">Assigned Specialist</span>
                                         <span style="font-size: 0.72rem; color: #64748b; font-weight: 500;">Municipal Field Worker</span>
                                     </div>
                                 </div>
-                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 9999px; background: rgba(16, 185, 129, 0.15); color: #059669; font-size: 0.72rem; font-weight: 700;">
+                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; background: rgba(16, 185, 129, 0.15); color: #059669; font-size: 0.72rem; font-weight: 700;">
                                     <i class="fas fa-shield-alt"></i> Verified
                                 </span>
                             </div>
@@ -444,21 +412,21 @@ function displayAllComplaintsInDashboard(complaints) {
                                     <i class="fas fa-user-circle" style="color: #3b82f6; margin-right: 5px;"></i> ${workerName}
                                 </span>
                                 ${workerPhone ? `
-                                    <a href="tel:${workerPhone}" style="color: #2563eb; text-decoration: none; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; background: white; padding: 5px 12px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); transition: all 0.2s ease;">
+                                    <a href="tel:${workerPhone}" style="color: #2563eb; text-decoration: none; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; background: white; padding: 5px 12px;">
                                         <i class="fas fa-phone-alt"></i> ${workerPhone}
                                     </a>
                                 ` : ''}
                             </div>
                         </div>
                         ${complaint.status === 'resolved' ? `
-                            <div style="background: rgba(240, 253, 244, 0.9); padding: 1.1rem; border-radius: 14px; margin: 1rem 0; border: 1px solid rgba(187, 247, 208, 0.8); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08);">
+                            <div style="background: rgba(240, 253, 244, 0.9); padding: 1.1rem; margin: 1rem 0; border: 1px solid rgba(187, 247, 208, 0.8); ">
                                 <div style="display:flex; flex-direction: column; gap:12px;">
                                     ${complaint.citizen_confirmed ? `
                                         <span style="color: #059669; font-weight:700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
                                             <i class="fas fa-check-circle" style="font-size: 1.1rem;"></i> Thank you for confirming completion
                                         </span>
                                     ` : `
-                                        <button class="confirm-btn" onclick="confirmCompletion(${complaint.assignment_id}, ${complaint.complaint_id})" style="padding: 0.65rem 1.2rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; transition: all 0.3s; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
+                                        <button class="confirm-btn" onclick="confirmCompletion(${complaint.assignment_id}, ${complaint.complaint_id})" style="padding: 0.65rem 1.2rem; background: var(--navy); color: white; border: none; cursor: pointer; font-weight: 600; ">
                                             <i class="fas fa-check"></i> Confirm Work Done
                                         </button>
                                     `}
@@ -469,11 +437,11 @@ function displayAllComplaintsInDashboard(complaints) {
                                             ${complaint.review ? `<div style="margin-top: 0.25rem;"><small style="color: #64748b;">"${complaint.review}"</small></div>` : ''}
                                         </div>
                                     ` : `
-                                        <div style="background: white; padding: 0.9rem; border-radius: 10px; border: 1px solid rgba(226, 232, 240, 0.8);">
+                                        <div style="background: white; padding: 0.9rem; border: 1px solid rgba(226, 232, 240, 0.8);">
                                             <label style="font-weight:700; color: #1e3a8a; display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Rate Worker Experience</label>
                                             <div style="display:flex; flex-direction: column; gap:10px;">
                                                 <div style="display:flex; gap:8px; align-items:center;">
-                                                    <select id="rating-select-${complaint.complaint_id}" style="padding: 0.45rem 0.8rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #f8fafc; font-weight: 600; color: #0f172a;">
+                                                    <select id="rating-select-${complaint.complaint_id}" style="padding: 0.45rem 0.8rem; border: 1px solid #cbd5e1; font-size: 0.9rem; background: #f8fafc; font-weight: 600; color: #0f172a;">
                                                         <option value="1">1 ★ Poor</option>
                                                         <option value="2">2 ★★ Fair</option>
                                                         <option value="3">3 ★★★ Good</option>
@@ -481,8 +449,8 @@ function displayAllComplaintsInDashboard(complaints) {
                                                         <option value="5" selected>5 ★★★★★ Excellent</option>
                                                     </select>
                                                 </div>
-                                                <textarea id="rating-review-${complaint.complaint_id}" placeholder="Share your experience (optional)..." rows="2" style="width:100%; padding:0.6rem; border-radius:8px; border:1px solid #cbd5e1; font-size: 0.88rem; resize: vertical; background: #f8fafc;"></textarea>
-                                                <button onclick="submitRating(${complaint.assignment_id}, ${complaint.complaint_id})" style="padding:0.6rem 1.2rem; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color:white; border:none; border-radius:8px; cursor: pointer; font-weight: 600; transition: all 0.3s; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
+                                                <textarea id="rating-review-${complaint.complaint_id}" placeholder="Share your experience (optional)..." rows="2" style="width:100%; padding:0.6rem; border:1px solid #cbd5e1; font-size: 0.88rem; resize: vertical; background: #f8fafc;"></textarea>
+                                                <button onclick="submitRating(${complaint.assignment_id}, ${complaint.complaint_id})" style="padding:0.6rem 1.2rem; background: var(--navy); color:white; border:none; cursor: pointer; font-weight: 600; ">
                                                     <i class="fas fa-star"></i> Submit Rating
                                                 </button>
                                             </div>
@@ -513,11 +481,9 @@ function displayAllComplaintsInDashboard(complaints) {
                     </div>
 
                     ${complaint.imageUrl ? `
-                        <div style="margin-top: 1rem; border-radius: 12px; overflow: hidden; border: 1px solid rgba(226, 232, 240, 0.8); box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
-                            <img src="${complaint.imageUrl}" alt="Complaint evidence image"
-                                 style="width: 100%; max-height: 220px; object-fit: cover; display: block; cursor: pointer; transition: transform 0.4s ease;"
-                                 onmouseover="this.style.transform='scale(1.03)'"
-                                 onmouseout="this.style.transform='scale(1)'"
+                        <div style="margin-top: 1rem; overflow: hidden; border: 1px solid rgba(226, 232, 240, 0.8); ">
+                            <img loading="lazy" width="640" height="400" src="${complaint.imageUrl}" alt="Complaint evidence image"
+                                 style="width: 100%; max-height: 220px; object-fit: cover; display: block; cursor: pointer;"
                                  onclick="window.open('${complaint.imageUrl}', '_blank')">
                         </div>
                     ` : ''}
@@ -545,7 +511,7 @@ function displayComplaints(complaints) {
         requestItem.className = 'request-item';
 
         // Map status to CSS class
-        const statusClass = complaint.status === 'resolved' ? 'resolved' :
+        const statusClass = complaint.status === 'rejected' ? 'rejected' : complaint.status === 'resolved' ? 'resolved' :
             complaint.status === 'in-progress' ? 'in-progress' : 'pending';
 
         // Format status text for display
@@ -567,7 +533,7 @@ function displayComplaints(complaints) {
         const viewAllBtn = document.createElement('button');
         viewAllBtn.className = 'view-all-btn';
         viewAllBtn.textContent = `View All (${complaints.length})`;
-        viewAllBtn.style.cssText = 'margin-top: 10px; padding: 8px 16px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; width: 100%;';
+        viewAllBtn.style.cssText = 'margin-top: 10px; padding: 8px 16px; background: #3b82f6; color: white; border: none; cursor: pointer; width: 100%;';
         viewAllBtn.onclick = () => showAllComplaints(complaints);
         requestsCard.appendChild(viewAllBtn);
     }
@@ -577,16 +543,19 @@ function displayComplaints(complaints) {
 function showAllComplaints(complaintsList, focusedComplaintId) {
     const complaints = Array.isArray(complaintsList) ? complaintsList : (window.allCitizenComplaints || []);
     const existing = document.getElementById('tracking-modal-overlay');
+    const previousFilter = existing?.querySelector('.filter-btn.active')?.dataset.filter;
+    const previousSearch = existing?.querySelector('input')?.value;
+    const previousScroll = existing?.firstElementChild.scrollTop;
     if (existing) existing.remove();
 
     const modal = document.createElement('div');
     modal.id = 'tracking-modal-overlay';
     modal.className = 'modal-overlay active';
-    modal.style.cssText = 'display: flex !important; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(16px); padding: 1.5rem;';
 
     const modalContent = document.createElement('div');
     modalContent.className = 'tracking-modal-card';
-    modalContent.style.cssText = 'position: relative !important; display: flex !important; flex-direction: column !important; max-width: 960px; width: 100%; max-height: 88vh; padding: 2rem; background: #ffffff; border-radius: 24px; box-shadow: 0 30px 80px rgba(15, 23, 42, 0.4); border: 1px solid rgba(226, 232, 240, 0.95); z-index: 100000; overflow-y: hidden;';
+    modalContent.setAttribute('role', 'dialog');
+    modalContent.setAttribute('aria-labelledby', 'track-heading');
 
     // Calculate stats
     const total = complaints.length;
@@ -596,63 +565,33 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
     const rejected = complaints.filter(c => c.status === 'rejected').length;
 
     let complaintsHTML = `
-                <button type="button" class="close-btn" onclick="document.getElementById('tracking-modal-overlay')?.remove()" style="position: absolute; top: 1.5rem; right: 1.5rem; cursor: pointer; font-size: 1.5rem; color: #64748b; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #f1f5f9; border: none; transition: all 0.2s;" title="Close">&times;</button>
-                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
-                    <div style="width: 50px; height: 50px; border-radius: 12px; background: linear-gradient(135deg, #3b82f6, #60a5fa); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <i class="fas fa-route" style="color: white; font-size: 1.5rem;"></i>
-                    </div>
-                    <div>
-                        <h3 style="margin: 0; color: #1e3a8a; font-size: 1.45rem; font-weight: 800;">Track My Civic Complaints</h3>
-                        <p style="margin: 3px 0 0; color: #64748b; font-size: 0.88rem;">Live multi-stage lifecycle, field worker dispatch details & on-site resident OTP verification</p>
-                    </div>
-                </div>
-
-                <!-- Stats Summary -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
-                    <div style="background: linear-gradient(135deg, #3b82f6, #60a5fa); padding: 0.85rem 1rem; border-radius: 12px; color: white; text-align: center;">
-                        <div style="font-size: 1.8rem; font-weight: 800; line-height: 1.2;">${total}</div>
-                        <div style="font-size: 0.8rem; opacity: 0.95; font-weight: 600;">Total</div>
-                    </div>
-                    <div style="background: linear-gradient(135deg, #f59e0b, #fbbf24); padding: 0.85rem 1rem; border-radius: 12px; color: white; text-align: center;">
-                        <div style="font-size: 1.8rem; font-weight: 800; line-height: 1.2;">${pending}</div>
-                        <div style="font-size: 0.8rem; opacity: 0.95; font-weight: 600;">Pending</div>
-                    </div>
-                    <div style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); padding: 0.85rem 1rem; border-radius: 12px; color: white; text-align: center;">
-                        <div style="font-size: 1.8rem; font-weight: 800; line-height: 1.2;">${inprogress}</div>
-                        <div style="font-size: 0.8rem; opacity: 0.95; font-weight: 600;">In Progress</div>
-                    </div>
-                    <div style="background: linear-gradient(135deg, #10b981, #34d399); padding: 0.85rem 1rem; border-radius: 12px; color: white; text-align: center;">
-                        <div style="font-size: 1.8rem; font-weight: 800; line-height: 1.2;">${resolved}</div>
-                        <div style="font-size: 0.8rem; opacity: 0.95; font-weight: 600;">Resolved</div>
-                    </div>
-                    <div style="background: linear-gradient(135deg, #ef4444, #f87171); padding: 0.85rem 1rem; border-radius: 12px; color: white; text-align: center;">
-                        <div style="font-size: 1.8rem; font-weight: 800; line-height: 1.2;">${rejected}</div>
-                        <div style="font-size: 0.8rem; opacity: 0.95; font-weight: 600;">Rejected</div>
-                    </div>
+                <div class="panel-header">
+                    <h2 id="track-heading">Track complaints</h2>
+                    <button type="button" class="close-btn" onclick="document.getElementById('tracking-modal-overlay')?.remove()">Close</button>
                 </div>
 
                 <!-- Instant Search & Quick Filters Bar -->
                 <div style="display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center;">
                     <div style="flex: 1; min-width: 240px; position: relative;">
                         <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem;"></i>
-                        <input type="text" id="track-search-input" placeholder="Search by Complaint #ID, Category, or description..." 
-                            style="width: 100%; padding: 8px 12px 8px 36px; border-radius: 10px; border: 1.5px solid #cbd5e1; font-size: 0.88rem; outline: none; background: #f8fafc; transition: all 0.2s;"
+                        <input type="text" id="track-search-input" aria-label="Search complaints" placeholder="ID, category or description"
+                            style="width: 100%; padding: 8px 12px 8px 36px; border: 1.5px solid #cbd5e1; font-size: 0.88rem; outline: none; background: #f8fafc;"
                             oninput="filterTrackComplaintsLive()">
                     </div>
                     <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-                        <button onclick="filterComplaints('all')" class="filter-btn active" data-filter="all" style="padding: 0.45rem 0.85rem; border: 2px solid #3b82f6; background: #3b82f6; color: white; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; transition: all 0.2s;">
+                        <button onclick="filterComplaints('all')" class="filter-btn active" data-filter="all" style="padding: 0.45rem 0.85rem; border: 2px solid #3b82f6; background: #3b82f6; color: white; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             All (${total})
                         </button>
-                        <button onclick="filterComplaints('pending')" class="filter-btn" data-filter="pending" style="padding: 0.45rem 0.85rem; border: 2px solid #f59e0b; background: transparent; color: #f59e0b; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; transition: all 0.2s;">
+                        <button onclick="filterComplaints('pending')" class="filter-btn" data-filter="pending" style="padding: 0.45rem 0.85rem; border: 2px solid #f59e0b; background: transparent; color: #f59e0b; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             Pending (${pending})
                         </button>
-                        <button onclick="filterComplaints('in-progress')" class="filter-btn" data-filter="in-progress" style="padding: 0.45rem 0.85rem; border: 2px solid #8b5cf6; background: transparent; color: #8b5cf6; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; transition: all 0.2s;">
+                        <button onclick="filterComplaints('in-progress')" class="filter-btn" data-filter="in-progress" style="padding: 0.45rem 0.85rem; border: 2px solid #8b5cf6; background: transparent; color: #8b5cf6; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             In Progress (${inprogress})
                         </button>
-                        <button onclick="filterComplaints('resolved')" class="filter-btn" data-filter="resolved" style="padding: 0.45rem 0.85rem; border: 2px solid #10b981; background: transparent; color: #10b981; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; transition: all 0.2s;">
+                        <button onclick="filterComplaints('resolved')" class="filter-btn" data-filter="resolved" style="padding: 0.45rem 0.85rem; border: 2px solid #10b981; background: transparent; color: #10b981; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             Resolved (${resolved})
                         </button>
-                        <button onclick="filterComplaints('rejected')" class="filter-btn" data-filter="rejected" style="padding: 0.45rem 0.85rem; border: 2px solid #ef4444; background: transparent; color: #ef4444; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; transition: all 0.2s;">
+                        <button onclick="filterComplaints('rejected')" class="filter-btn" data-filter="rejected" style="padding: 0.45rem 0.85rem; border: 2px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             Rejected (${rejected})
                         </button>
                     </div>
@@ -663,11 +602,11 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
 
     if (complaints.length === 0) {
         complaintsHTML += `
-                    <div style="text-align: center; padding: 3rem; color: #64748b; background: #f8fafc; border-radius: 16px; border: 1.5px dashed #cbd5e1;">
+                    <div style="text-align: center; padding: 3rem; color: #64748b; background: #f8fafc; border: 1.5px dashed #cbd5e1;">
                         <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; color: #94a3b8;"></i>
                         <p style="font-size: 1.15rem; font-weight: 700; margin: 0; color: #334155;">No complaints recorded yet</p>
                         <p style="font-size: 0.9rem; margin: 0.5rem 0 1rem; color: #64748b;">Click "Report Issue" to file a civic grievance with instant AI categorization</p>
-                        <button onclick="document.getElementById('tracking-modal-overlay')?.remove(); openReportIssue();" style="padding: 8px 18px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;">
+                        <button onclick="document.getElementById('tracking-modal-overlay')?.remove(); openReportIssue();" style="padding: 8px 18px; background: #2563eb; color: white; border: none; font-weight: 700; cursor: pointer;">
                             <i class="fas fa-plus-circle"></i> File a New Complaint
                         </button>
                     </div>
@@ -699,22 +638,21 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
 
             // Stepper state
             const isAssigned = hasWorker;
-            const isInProgress = rawStatus === 'in-progress' || rawStatus === 'inprogress' || rawStatus === 'resolved';
             const isResolved = rawStatus === 'resolved';
             const isOtpVerified = !!(complaint.otp_verified_at || complaint.citizen_confirmed);
 
             const isFocused = focusedComplaintId && (String(complaint.complaint_id) === String(focusedComplaintId));
 
             complaintsHTML += `
-                        <div class="complaint-item" id="track-card-${complaint.complaint_id}" data-id="${complaint.complaint_id}" data-status="${rawStatus}" 
-                            style="padding: 1.25rem; background: #ffffff; border-radius: 16px; border: 1.5px solid ${isFocused ? '#3b82f6' : '#e2e8f0'}; border-left: 6px solid ${statusColor}; box-shadow: ${isFocused ? '0 10px 30px rgba(59, 130, 246, 0.25)' : '0 4px 15px rgba(0,0,0,0.04)'}; margin-bottom: 1rem; transition: all 0.3s;">
+                        <div class="complaint-item" id="track-card-${complaint.complaint_id}" data-id="${complaint.complaint_id}" data-status="${rawStatus}"
+                            style="padding: 1.25rem; background: #ffffff; border: 1.5px solid ${isFocused ? '#3b82f6' : '#e2e8f0'}; border-left: 6px solid ${statusColor};  margin-bottom: 1rem;">
                             <!-- Header with Category, ID, Priority Badge & Status -->
                             <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 8px;">
-                                <div class="request-info" style="flex: 1;">
+                                <div class="request-info" style="flex: 1 1 260px;">
                                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
                                         <i class="fas fa-ticket-alt" style="color: ${statusColor}; font-size: 1.1rem;"></i>
                                         <span style="font-weight: 800; font-size: 1.15rem; color: #1e293b;">${complaint.category_name || 'Civic Grievance'}</span>
-                                        ${isFocused ? '<span style="background: #eff6ff; color: #2563eb; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; border: 1px solid #bfdbfe;">SELECTED</span>' : ''}
+                                        ${isFocused ? '<span style="background: #eff6ff; color: #2563eb; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border: 1px solid #bfdbfe;">SELECTED</span>' : ''}
                                     </div>
                                     <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 0.8rem; color: #64748b;">
                                         <span style="font-weight: 700; color: #0f172a;"><i class="fas fa-hashtag"></i> ID: #${complaint.complaint_id}</span>
@@ -725,63 +663,26 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                                     </div>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span style="background: ${pColor}; color: white; padding: 4px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+                                    <span style="background: ${pColor}; color: white; padding: 4px 10px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; ">
                                         <i class="fas fa-bolt"></i> P(i): ${pScore}/100 (${severity})
                                     </span>
-                                    <span class="status ${statusClass}" style="white-space: nowrap; font-weight: 700; padding: 4px 12px; border-radius: 9999px; font-size: 0.78rem;">${statusText}</span>
+                                    <span class="status ${statusClass}" style="white-space: nowrap; font-weight: 700; padding: 4px 12px; font-size: 0.78rem;">${statusText}</span>
                                 </div>
                             </div>
 
                             <!-- Description -->
-                            <p style="color: #334155; margin: 0.75rem 0; line-height: 1.5; font-size: 0.95rem; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid #edf2f7;">${complaint.description}</p>
+                            <p style="color: #334155; margin: 0.75rem 0; line-height: 1.5; font-size: 0.95rem; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid #edf2f7;">${complaint.description}</p>
 
-                            <!-- Dynamic Tracking Lifecycle Stepper -->
-                            <div style="margin: 1rem 0; padding: 1.1rem 0.8rem; background: #f8fafc; border-radius: 14px; border: 1px solid #e2e8f0;">
-                                <div style="display: flex; justify-content: space-between; position: relative;">
-                                    <!-- Stepper Progress Line -->
-                                    <div style="position: absolute; top: 15px; left: 10%; right: 10%; height: 3px; background: #e2e8f0; z-index: 1;">
-                                        <div style="height: 100%; background: #10b981; width: ${isOtpVerified ? '100%' : isResolved ? '75%' : isInProgress ? '50%' : isAssigned ? '25%' : '0%'}; transition: width 0.4s ease;"></div>
-                                    </div>
-
-                                    <!-- Step 1: Reported -->
-                                    <div style="text-align: center; flex: 1; z-index: 2;">
-                                        <div style="width: 32px; height: 32px; margin: 0 auto 5px; border-radius: 50%; background: #10b981; color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: 0 2px 8px rgba(16,185,129,0.3);"><i class="fas fa-check"></i></div>
-                                        <div style="font-size: 11.5px; font-weight: 700; color: #1e293b;">Reported</div>
-                                        <div style="font-size: 10px; color: #64748b;">${new Date(complaint.created_at || Date.now()).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</div>
-                                    </div>
-
-                                    <!-- Step 2: Assigned -->
-                                    <div style="text-align: center; flex: 1; z-index: 2;">
-                                        <div style="width: 32px; height: 32px; margin: 0 auto 5px; border-radius: 50%; background: ${isAssigned ? '#10b981' : '#cbd5e1'}; color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: ${isAssigned ? '0 2px 8px rgba(16,185,129,0.3)' : 'none'};"><i class="fas fa-hard-hat"></i></div>
-                                        <div style="font-size: 11.5px; font-weight: 700; color: ${isAssigned ? '#1e293b' : '#94a3b8'};">Assigned</div>
-                                        <div style="font-size: 10px; color: #64748b; max-width: 90px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isAssigned ? workerName : 'Pending'}</div>
-                                    </div>
-
-                                    <!-- Step 3: In Progress -->
-                                    <div style="text-align: center; flex: 1; z-index: 2;">
-                                        <div style="width: 32px; height: 32px; margin: 0 auto 5px; border-radius: 50%; background: ${isInProgress ? '#10b981' : '#cbd5e1'}; color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: ${isInProgress ? '0 2px 8px rgba(16,185,129,0.3)' : 'none'};"><i class="fas fa-tools"></i></div>
-                                        <div style="font-size: 11.5px; font-weight: 700; color: ${isInProgress ? '#1e293b' : '#94a3b8'};">In Progress</div>
-                                        <div style="font-size: 10px; color: #64748b;">SLA: ${slaText}</div>
-                                    </div>
-
-                                    <!-- Step 4: OTP Verified Resolution -->
-                                    <div style="text-align: center; flex: 1; z-index: 2;">
-                                        <div style="width: 32px; height: 32px; margin: 0 auto 5px; border-radius: 50%; background: ${isOtpVerified ? '#10b981' : isResolved ? '#f59e0b' : '#cbd5e1'}; color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; box-shadow: ${isResolved ? '0 2px 8px rgba(245,158,11,0.3)' : 'none'};">
-                                            <i class="fas ${isOtpVerified ? 'fa-check-double' : isResolved ? 'fa-key' : 'fa-flag-checkered'}"></i>
-                                        </div>
-                                        <div style="font-size: 11.5px; font-weight: 700; color: ${isResolved ? '#1e293b' : '#94a3b8'};">${isOtpVerified ? 'Closed' : isResolved ? 'OTP Verify' : 'Resolved'}</div>
-                                        <div style="font-size: 10px; color: #64748b;">${isResolved ? (complaint.resolved_at ? new Date(complaint.resolved_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }) : 'Proof In') : 'Awaiting'}</div>
-                                    </div>
-                                </div>
-                            </div>
+                            ${complaintTimeline(complaint, isAssigned, isOtpVerified)}
+                            <p class="timing">Reported ${new Date(complaint.created_at).toLocaleDateString('en-IN')} · SLA: ${slaText}
+                                ${isResolved && complaint.resolved_at ? ' · Resolved ' + new Date(complaint.resolved_at).toLocaleDateString('en-IN') : ''}
+                            </p>
 
                             <!-- Assigned Field Worker Details Card -->
                             ${hasWorker ? `
-                                <div style="background: linear-gradient(135deg, #f0fdf4, #e0f2fe); padding: 0.85rem 1rem; border-radius: 12px; margin: 0.75rem 0; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                <div style="background: var(--navy); padding: 0.85rem 1rem; margin: 0.75rem 0; border: 1px solid #bfdbfe; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                        <div style="width: 38px; height: 38px; border-radius: 50%; background: #0284c7; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
-                                            <i class="fas fa-user-gear"></i>
-                                        </div>
+
                                         <div>
                                             <div style="font-weight: 700; color: #0c4a6e; font-size: 0.95rem;">Field Worker: ${workerName}</div>
                                             <div style="font-size: 0.8rem; color: #0369a1;">
@@ -791,13 +692,13 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                                         </div>
                                     </div>
                                     ${workerPhone ? `
-                                        <a href="tel:${workerPhone}" style="padding: 6px 14px; background: #0284c7; color: white; border-radius: 8px; text-decoration: none; font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                        <a href="tel:${workerPhone}" style="padding: 6px 14px; background: #0284c7; color: white; text-decoration: none; font-size: 0.82rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
                                             <i class="fas fa-phone-volume"></i> Call Worker
                                         </a>
                                     ` : ''}
                                 </div>
                             ` : `
-                                <div style="background: #fef3c7; padding: 0.75rem 1rem; border-radius: 12px; margin: 0.75rem 0; border: 1px solid #fde68a; display: flex; align-items: center; gap: 0.6rem;">
+                                <div style="background: #fef3c7; padding: 0.75rem 1rem; margin: 0.75rem 0; border: 1px solid #fde68a; display: flex; align-items: center; gap: 0.6rem;">
                                     <i class="fas fa-hourglass-half" style="color: #d97706;"></i>
                                     <span style="font-weight: 600; color: #92400e; font-size: 0.88rem;">Department dispatch in queue — field technician will be assigned shortly.</span>
                                 </div>
@@ -805,7 +706,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
 
                             <!-- RESOLUTION PROOF & OTP VERIFICATION BLOCK -->
                             ${(isResolved || complaint.resolution_otp) ? `
-                                <div style="background: linear-gradient(135deg, rgba(16,185,129,0.08), rgba(6,182,212,0.08)); border: 1.5px solid #10b981; border-radius: 12px; padding: 1.1rem; margin: 0.9rem 0;">
+                                <div style="background: var(--navy); border: 1.5px solid #10b981; padding: 1.1rem; margin: 0.9rem 0;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
                                         <div>
                                             <div style="display: flex; align-items: center; gap: 6px;">
@@ -818,24 +719,22 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                                             </p>
                                         </div>
 
-                                        <!-- OTP Display Pill -->
+                                        ${complaint.resolution_otp ? `
                                         <div style="text-align: right;">
                                             <div style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Resident Secret OTP</div>
                                             <div style="display: flex; align-items: center; gap: 6px; justify-content: flex-end;">
-                                                <div style="background: #ffffff; padding: 6px 14px; border-radius: 8px; border: 2px dashed #10b981; font-family: monospace; font-size: 1.3rem; font-weight: 800; color: #065f46; letter-spacing: 3px; display: inline-block;">
-                                                    ${complaint.resolution_otp || '482910'}
+                                                <div style="background: #ffffff; padding: 6px 14px; border: 2px dashed #10b981; font-family: monospace; font-size: 1.3rem; font-weight: 800; color: #065f46; letter-spacing: 3px; display: inline-block;">
+                                                    ${complaint.resolution_otp || ''}
                                                 </div>
-                                                <button type="button" onclick="copyOtpToClipboard('${complaint.resolution_otp || '482910'}')" title="Copy OTP code" style="padding: 7px 9px; background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; border-radius: 6px; cursor: pointer;">
-                                                    <i class="fas fa-copy"></i>
-                                                </button>
+                                                <button type="button" onclick="copyOtpToClipboard('${complaint.resolution_otp || ''}')" title="Copy OTP code" style="padding: 7px 9px; background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; cursor: pointer;">Copy OTP</button>
                                             </div>
-                                        </div>
+                                        </div> ` : ''}
                                     </div>
 
                                     <!-- Proof Photo Preview if uploaded -->
                                     ${complaint.proof_imageUrl ? `
-                                        <div style="margin: 8px 0; padding: 8px; background: rgba(255,255,255,0.7); border-radius: 8px; display: flex; align-items: center; gap: 12px;">
-                                            <img src="${complaint.proof_imageUrl}" alt="Resolution Proof" style="width: 70px; height: 70px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="window.open('${complaint.proof_imageUrl}', '_blank')">
+                                        <div style="margin: 8px 0; padding: 8px; background: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 12px;">
+                                            <img loading="lazy" width="640" height="400" src="${complaint.proof_imageUrl}" alt="Resolution Proof" style="width: 70px; height: 70px; object-fit: cover; border: 1px solid #cbd5e1; cursor: pointer;" onclick="window.open('${complaint.proof_imageUrl}', '_blank')">
                                             <div>
                                                 <div style="font-weight: 600; font-size: 0.85rem; color: #1e293b;">Field Fix Photo Proof</div>
                                                 <small style="color: #64748b;">Click thumbnail to inspect full resolution photograph</small>
@@ -850,10 +749,10 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                                                 <i class="fas fa-check-double"></i> Resolution Verified & Confirmed by Citizen
                                             </span>
                                         ` : `
-                                            <button class="btn-sm" onclick="citizenVerifyOTP(${complaint.complaint_id}, '${complaint.resolution_otp || ''}', '${(complaint.category_name || 'Civic Issue').replace(/'/g, "\\'")}')" style="padding: 7px 16px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(16,185,129,0.3);">
+                                            <button class="btn-sm" onclick="citizenVerifyOTP(${complaint.complaint_id}, '${complaint.resolution_otp || ''}', '${(complaint.category_name || 'Civic Issue').replace(/'/g, "\\'")}')" style="padding: 7px 16px; background: #10b981; color: white; border: none; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; ">
                                                 <i class="fas fa-check-circle"></i> Confirm OTP & Close Ticket
                                             </button>
-                                            <button class="btn-sm" onclick="openReopenModal(${complaint.complaint_id})" style="padding: 7px 14px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
+                                            <button class="btn-sm" onclick="openReopenModal(${complaint.complaint_id})" style="padding: 7px 14px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
                                                 <i class="fas fa-rotate-left"></i> Reopen Issue
                                             </button>
                                         `}
@@ -867,24 +766,24 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                                     ${complaint.rating ? `
                                         <div><strong>Worker Rating:</strong> <span style="color: #f59e0b;">${'★'.repeat(complaint.rating)}${'☆'.repeat(5 - complaint.rating)}</span> ${complaint.review ? `<small style="color: #64748b; margin-left: 6px;">"${complaint.review}"</small>` : ''}</div>
                                     ` : `
-                                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #f8fafc; padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; width: 100%;">
+                                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #f8fafc; padding: 8px 12px; border: 1px solid #e2e8f0; width: 100%;">
                                             <label style="font-weight: 600; font-size: 0.85rem; color: #334155;">Rate Worker:</label>
-                                            <select id="rating-select-${complaint.complaint_id}" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                                            <select id="rating-select-${complaint.complaint_id}" style="padding: 4px 8px; border: 1px solid #cbd5e1;">
                                                 <option value="5" selected>5 ★★★★★</option>
                                                 <option value="4">4 ★★★★☆</option>
                                                 <option value="3">3 ★★★☆☆</option>
                                                 <option value="2">2 ★★☆☆☆</option>
                                                 <option value="1">1 ★☆☆☆☆</option>
                                             </select>
-                                            <input type="text" id="rating-review-${complaint.complaint_id}" placeholder="Optional feedback..." style="flex: 1; min-width: 150px; padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 0.85rem;">
-                                            <button onclick="submitRating(${complaint.assignment_id || complaint.complaint_id}, ${complaint.complaint_id})" style="padding: 4px 12px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;">Submit Rating</button>
+                                            <input type="text" id="rating-review-${complaint.complaint_id}" placeholder="Optional feedback..." style="flex: 1; min-width: 150px; padding: 4px 8px; border: 1px solid #cbd5e1; font-size: 0.85rem;">
+                                            <button onclick="submitRating(${complaint.assignment_id || complaint.complaint_id}, ${complaint.complaint_id})" style="padding: 4px 12px; background: #3b82f6; color: white; border: none; font-weight: 600; font-size: 0.82rem; cursor: pointer;">Submit Rating</button>
                                         </div>
                                     `}
                                 </div>
                             ` : ''}
 
                             ${complaint.status === 'rejected' && complaint.rejection_reason ? `
-                                <div style="background: #fee2e2; padding: 0.75rem; border-radius: 8px; margin: 0.75rem 0; border-left: 3px solid #ef4444;">
+                                <div style="background: #fee2e2; padding: 0.75rem; margin: 0.75rem 0; border-left: 3px solid #ef4444;">
                                     <div style="display: flex; align-items: flex-start; gap: 0.5rem;">
                                         <i class="fas fa-times-circle" style="color: #dc2626; font-size: 0.9rem; margin-top: 2px;"></i>
                                         <div style="flex: 1;">
@@ -972,6 +871,11 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
         }, 150);
     }
 
+    if (existing) {
+        modalContent.querySelector('input').value = previousSearch || '';
+        window.filterComplaints(previousFilter || 'all');
+        modalContent.scrollTop = previousScroll;
+    }
     modal.onclick = (e) => {
         if (e.target === modal) modal.remove();
     };
@@ -983,39 +887,11 @@ function showNotification(message, type = 'info') {
     const notification = document.createElement('div');
     notification.className = 'notification';
 
-    // Set colors based on type
-    let bgColor = 'linear-gradient(135deg, #3b82f6, #60a5fa)';
-    if (type === 'success') bgColor = 'linear-gradient(135deg, #10b981, #34d399)';
-    if (type === 'error') bgColor = 'linear-gradient(135deg, #ef4444, #f87171)';
-    if (type === 'warning') bgColor = 'linear-gradient(135deg, #f59e0b, #fbbf24)';
-
-    notification.style.cssText = `
-                position: fixed;
-                top: 80px;
-                right: 20px;
-                background: ${bgColor};
-                color: white;
-                padding: 15px 25px;
-                border-radius: 10px;
-                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-                z-index: 10000;
-                font-weight: 500;
-                max-width: 350px;
-                animation: slideIn 0.3s ease;
-            `;
+    notification.setAttribute('role', 'status');
     notification.textContent = message;
-
+    notification.classList.add(type);
     document.body.appendChild(notification);
-
-    // Remove after 4 seconds
-    setTimeout(() => {
-        notification.style.animation = 'slideOut 0.3s ease';
-        setTimeout(() => {
-            if (document.body.contains(notification)) {
-                document.body.removeChild(notification);
-            }
-        }, 300);
-    }, 4000);
+    setTimeout(() => notification.remove(), 4000);
 }
 
 function toggleNotifications() {
@@ -1094,7 +970,7 @@ async function loadNotifications() {
             updateNotificationBadge(0);
         }
     } catch (error) {
-        console.error('❌ Error loading notifications:', error);
+        console.error('Error loading notifications:', error);
         const errorText = currentLang === 'hi' ? TRANSLATIONS.hi.error_loading_notifications : 'Error loading notifications';
         notificationsList.innerHTML = `<p style="text-align: center; padding: 2rem; color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> ${errorText}</p>`;
     }
@@ -1423,7 +1299,7 @@ async function openActivityreport(event) {
 
                     html += `
                         <div style="position: relative; margin-bottom: 25px; padding-bottom: 25px; border-bottom: 1px solid #e2e8f0;">
-                            <div style="position: absolute; left: -30px; width: 12px; height: 12px; border-radius: 50%; background: ${statusColor}; border: 3px solid white; box-shadow: 0 0 0 2px ${statusColor};"></div>
+                            <div style="position: absolute; left: -30px; width: 12px; height: 12px; background: ${statusColor}; border: 3px solid white; "></div>
                             ${index < complaints.length - 1 ? '<div style="position: absolute; left: -24px; top: 12px; width: 2px; height: calc(100% + 13px); background: #e2e8f0;"></div>' : ''}
 
                             <div style="display: flex; align-items: start; gap: 10px;">
@@ -1435,14 +1311,14 @@ async function openActivityreport(event) {
                                     </div>
                                     <p style="color: #475569; font-size: 0.9rem; margin-bottom: 8px;">${complaint.description || 'No description'}</p>
                                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                        <span style="display: inline-block; padding: 4px 10px; background: ${statusColor}20; color: ${statusColor}; border-radius: 12px; font-size: 0.75rem; font-weight: 500;">
+                                        <span style="display: inline-block; padding: 4px 10px; background: ${statusColor}20; color: ${statusColor}; font-size: 0.75rem; font-weight: 500;">
                                             ${complaint.status.toUpperCase()}
                                         </span>
-                                        <span style="display: inline-block; padding: 4px 10px; background: #f1f5f9; color: #64748b; border-radius: 12px; font-size: 0.75rem;">
+                                        <span style="display: inline-block; padding: 4px 10px; background: #f1f5f9; color: #64748b; font-size: 0.75rem;">
                                             #${complaint.complaint_id}
                                         </span>
                                         ${complaint.department_name ? `
-                                            <span style="display: inline-block; padding: 4px 10px; background: #f1f5f9; color: #64748b; border-radius: 12px; font-size: 0.75rem;">
+                                            <span style="display: inline-block; padding: 4px 10px; background: #f1f5f9; color: #64748b; font-size: 0.75rem;">
                                                 ${complaint.department_name}
                                             </span>
                                         ` : ''}
@@ -1608,14 +1484,14 @@ async function submitComplaint(event) {
         const pScoreText = result.priority_score ? ` (Priority P(i): ${result.priority_score}/100)` : '';
         const successMsg = currentLang === 'hi'
             ? `${TRANSLATIONS.hi.complaint_submitted}! ${TRANSLATIONS.hi.complaint_id}: ${result.complaintId}`
-            : `🎉 Complaint #${result.complaintId} submitted successfully!${pScoreText} Dispatched to Municipal Field Team.`;
+            : `Complaint #${result.complaintId} submitted successfully!${pScoreText} Dispatched to Municipal Field Team.`;
 
         if (typeof showNotification === 'function') {
             showNotification(successMsg, 'success');
         } else {
             alert(successMsg);
         }
-        console.log('✅ Complaint registered with ID:', result.complaintId);
+        console.log('Complaint registered with ID:', result.complaintId);
 
         // Reset form and close modal
         form.reset();
@@ -1651,6 +1527,7 @@ async function openTrackComplaint(focusedComplaintId) {
             showNotification('Loading complaints and live tracking...', 'info');
         }
 
+        const initialDialog = document.getElementById('tracking-modal-overlay');
         const token = localStorage.getItem('token');
         const headers = {};
         if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -1686,12 +1563,12 @@ async function openTrackComplaint(focusedComplaintId) {
 
         if (complaints) {
             window.allCitizenComplaints = complaints;
-            showAllComplaints(complaints, focusedComplaintId);
+            if (!initialDialog || initialDialog.isConnected) showAllComplaints(complaints, focusedComplaintId);
         } else if (!window.allCitizenComplaints || window.allCitizenComplaints.length === 0) {
             showNotification('Failed to load tracking data. Please log in again.', 'error');
         }
     } catch (error) {
-        console.error('❌ Error loading complaints:', error);
+        console.error('Error loading complaints:', error);
         showNotification('Error loading tracking data', 'error');
     }
 }
@@ -1879,7 +1756,7 @@ async function submitAppointmentBooking(event) {
                         <strong style="color:#15803d; font-size:1.05rem;">Appointment Confirmed!</strong>
                     </div>
                     <div>Meeting with <strong>${dept}</strong> scheduled for <strong>${date}</strong> (${slot}).</div>
-                    <div style="margin-top:6px; font-weight:700; color:#0f172a;">Token Number: <span style="background:white; padding:2px 8px; border-radius:4px; border:1px solid #bbf7d0; color:#166534;">${token}</span></div>
+                    <div style="margin-top:6px; font-weight:700; color:#0f172a;">Token Number: <span style="background:white; padding:2px 8px; border:1px solid #bbf7d0; color:#166534;">${token}</span></div>
                     <small style="color: #15803d; display:block; margin-top:6px;">This appointment is visible to the Official and Admin dashboards.</small>
                 `;
             }
@@ -1898,13 +1775,11 @@ async function submitAppointmentBooking(event) {
 
 // These are the accessibility functions, they will work fine here
 function toggleHighContrast() {
-    document.body.classList.toggle('high-contrast');
-    // You'll need to define .high-contrast in your CSS file
+    document.getElementById('contrast').click();
 }
 
 function increaseTextSize() {
-    const currentSize = parseFloat(getComputedStyle(document.body).fontSize);
-    document.body.style.fontSize = (currentSize + 2) + 'px';
+    document.querySelector('[data-size-step="1"]').click();
 }
 
 function toggleScreenReader() {
@@ -1939,7 +1814,7 @@ async function loadInitialNotificationCount() {
             updateNotificationBadge(data.complaints.length);
         }
     } catch (error) {
-        console.error('❌ Error loading notification count:', error);
+        console.error('Error loading notification count:', error);
     }
 }
 
@@ -2035,7 +1910,7 @@ async function fetchAreaProblems() {
             }
         }
     } catch (error) {
-        console.error('❌ Error fetching area problems:', error);
+        console.error('Error fetching area problems:', error);
         const errorText = currentLang === 'hi' ? 'समस्याएं लोड करने में त्रुटि' : 'Error loading problems';
         contentDiv.innerHTML = `<p style="color: #ef4444; text-align: center; padding: 1rem;"><i class="fas fa-exclamation-triangle"></i> ${errorText}</p>`;
         showNotification(errorText, 'error');
@@ -2056,23 +1931,7 @@ function collapseAreaProblems() {
 
     if (!contentDiv) return;
 
-    // Restore the default compact items (same markup as initial page)
-    contentDiv.innerHTML = `
-            <div class="alert-item urgent">
-                <span class="alert-dot"></span>
-                <div>
-                    <p>Water service interruption</p>
-                    <small>Main St. - Today 2-6 PM</small>
-                </div>
-            </div>
-            <div class="alert-item info">
-                <span class="alert-dot"></span>
-                <div>
-                    <p>Road construction</p>
-                    <small>Oak Ave. - Next week</small>
-                </div>
-            </div>
-    `;
+    contentDiv.textContent = 'View issues reported near your address.';
 
     // Toggle buttons
     try {
@@ -2100,7 +1959,7 @@ function initSpeechRecognition() {
         recognition.lang = currentLang === 'hi' ? 'hi-IN' : 'en-US';
 
         recognition.onstart = function () {
-            console.log('🎤 Voice recognition started');
+            console.log('Voice recognition started');
             const listeningText = currentLang === 'hi' ? TRANSLATIONS.hi.voice_listening : 'Listening...';
             updateVoiceStatus(listeningText, 'listening');
         };
@@ -2131,11 +1990,11 @@ function initSpeechRecognition() {
         };
 
         recognition.onerror = function (event) {
-            console.error('❌ Speech recognition error:', event.error);
+            console.error('Speech recognition error:', event.error);
 
             // Handle different error types
             if (event.error === 'network') {
-                console.log('🔄 Network error - trying text input fallback');
+                console.log('Network error - trying text input fallback');
                 // Show text input option
                 showTextInputFallback();
             } else if (event.error === 'no-speech') {
@@ -2155,14 +2014,14 @@ function initSpeechRecognition() {
         };
 
         recognition.onend = function () {
-            console.log('🎤 Voice recognition ended');
+            console.log('Voice recognition ended');
             isRecording = false;
             updateMicButton();
             const statusMsg = currentLang === 'hi' ? 'बोलने के लिए क्लिक करें' : 'Click to speak';
             updateVoiceStatus(statusMsg, 'idle');
         };
     } else {
-        console.error('❌ Speech recognition not supported');
+        console.error('Speech recognition not supported');
         const errorMsg = currentLang === 'hi' ? TRANSLATIONS.hi.voice_not_supported : 'Voice recognition not supported';
         updateVoiceStatus(errorMsg, 'error');
     }
@@ -2199,10 +2058,10 @@ function updateMicButton() {
     if (micBtn) {
         if (isRecording) {
             micBtn.classList.add('recording');
-            micBtn.innerHTML = '<i class="fas fa-stop"></i>';
+            micBtn.textContent = 'Stop';
         } else {
             micBtn.classList.remove('recording');
-            micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+            micBtn.textContent = 'Speak';
         }
     }
 }
@@ -2258,7 +2117,7 @@ function handleAgentResponse(agentResponse) {
 
         // Auto-submit if the agent says so
         if (agentResponse.autoSubmit) {
-            console.log('🚀 Auto-submitting complaint form...');
+            console.log('Auto-submitting complaint form...');
             const submitBtn = document.querySelector('#submitComplaint');
             if (submitBtn) {
                 // Short delay to allow UI to update
@@ -2267,7 +2126,7 @@ function handleAgentResponse(agentResponse) {
                     showNotification('Auto-submitting your complaint...', 'info');
                 }, 1000);
             } else {
-                console.warn('⚠️ Auto-submit button #submitComplaint not found');
+                console.warn('Auto-submit button #submitComplaint not found');
             }
         }
 
@@ -2293,7 +2152,7 @@ async function sendMessageToGemini(message) {
     const transcriptDiv = document.getElementById('liveTranscript');
 
     try {
-        console.log('🎤 Sending message to Gemini:', message);
+        console.log('Sending message to Gemini:', message);
         const processingText = currentLang === 'hi' ? TRANSLATIONS.hi.voice_processing : 'Getting response...';
         updateVoiceStatus(processingText, 'processing');
 
@@ -2307,7 +2166,7 @@ async function sendMessageToGemini(message) {
         // Build context from conversation history
         const context = conversationContext.slice(-3).map(c => `User: ${c.user}\nAssistant: ${c.assistant}`).join('\n\n');
 
-        console.log('📡 Calling API:', `${SERVER_URL}/api/chat/message`);
+        console.log('Calling API:', `${SERVER_URL}/api/chat/message`);
         const response = await fetch(`${SERVER_URL}/api/chat/message`, {
             method: 'POST',
             headers: {
@@ -2322,7 +2181,7 @@ async function sendMessageToGemini(message) {
             })
         });
 
-        console.log('📥 Response status:', response.status);
+        console.log('Response status:', response.status);
 
         // Check if response is ok before parsing JSON
         if (!response.ok) {
@@ -2337,7 +2196,7 @@ async function sendMessageToGemini(message) {
         }
 
         const data = await response.json();
-        console.log('📦 Response data:', data);
+        console.log('Response data:', data);
 
         if (data.success) {
             // Handle agent response or regular response
@@ -2373,7 +2232,7 @@ async function sendMessageToGemini(message) {
 
             // Handle agent response - auto-fill form if needed
             if (data.agentResponse) {
-                console.log('🎯 Agent Response Detected:', data.agentResponse.intent);
+                console.log('Agent Response Detected:', data.agentResponse.intent);
                 handleAgentResponse(data.agentResponse);
             }
 
@@ -2388,7 +2247,7 @@ async function sendMessageToGemini(message) {
             throw new Error(data.error || data.errorHi || 'Failed to get response');
         }
     } catch (error) {
-        console.error('❌ Error sending message to Gemini:', error);
+        console.error('Error sending message to Gemini:', error);
 
         // Check if it's an authentication error
         if (error.message.includes('User not found') || error.message.includes('Authentication token')) {
@@ -2401,7 +2260,7 @@ async function sendMessageToGemini(message) {
                             <p style="color: #fca5a5;">
                                 <i class="fas fa-exclamation-triangle"></i> ${authErrorMsg}
                             </p>
-                            <button onclick="window.location.href='/user/login'" style="margin-top: 1rem; padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                            <button onclick="window.location.href='/user/login'" style="margin-top: 1rem; padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; cursor: pointer;">
                                 ${currentLang === 'hi' ? 'लॉगिन पेज पर जाएं' : 'Go to Login'}
                             </button>
                         `;
@@ -2435,20 +2294,20 @@ function speakText(text) {
         utterance.volume = 1.0;
 
         utterance.onstart = function () {
-            console.log('🔊 TTS started');
+            console.log('TTS started');
         };
 
         utterance.onend = function () {
-            console.log('🔊 TTS ended');
+            console.log('TTS ended');
         };
 
         utterance.onerror = function (event) {
-            console.error('❌ TTS error:', event);
+            console.error('TTS error:', event);
         };
 
         window.speechSynthesis.speak(utterance);
     } else {
-        console.warn('⚠️ Text-to-speech not supported');
+        console.warn('Text-to-speech not supported');
     }
 }
 
@@ -2459,12 +2318,12 @@ function toggleTTS() {
 
     if (ttsBtn) {
         if (isTTSEnabled) {
-            ttsBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+            ttsBtn.textContent = 'Audio on';
             ttsBtn.classList.remove('disabled');
             const enabledMsg = currentLang === 'hi' ? TRANSLATIONS.hi.voice_enabled : 'Voice enabled';
             showNotification(enabledMsg, 'success');
         } else {
-            ttsBtn.innerHTML = '<i class="fas fa-volume-mute"></i>';
+            ttsBtn.textContent = 'Audio off';
             ttsBtn.classList.add('disabled');
             window.speechSynthesis.cancel(); // Stop any ongoing speech
             const disabledMsg = currentLang === 'hi' ? TRANSLATIONS.hi.voice_disabled : 'Voice disabled';
@@ -2484,13 +2343,12 @@ function showTextInputFallback() {
                     <div style="display: flex; gap: 8px; align-items: center;">
                         <input type="text" id="textInputFallback"
                                placeholder="${placeholder}"
-                               style="flex: 1; padding: 8px; border: 1px solid rgba(255,255,255,0.3);
-                                      border-radius: 8px; background: rgba(255,255,255,0.1);
+                               style="flex: 1; padding: 8px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1);
                                       color: white; font-size: 0.9rem;"
                                onkeypress="if(event.key==='Enter') sendTextMessage()">
                         <button onclick="sendTextMessage()"
                                 style="padding: 8px 16px; background: rgba(255,255,255,0.2);
-                                       border: none; border-radius: 8px; color: white;
+                                       border: none; color: white;
                                        cursor: pointer; font-weight: 600;">
                             ${sendText}
                         </button>
@@ -2533,7 +2391,7 @@ let activeReopenComplaintId = null;
 function copyOtpToClipboard(otp) {
     if (!otp) return;
     navigator.clipboard.writeText(otp).then(() => {
-        showNotification(`📋 Copied Resolution OTP: ${otp}`, 'info');
+        showNotification(`Copied Resolution OTP: ${otp}`, 'info');
     }).catch(() => {
         showNotification(`OTP Code: ${otp}`, 'info');
     });
@@ -2646,7 +2504,7 @@ async function submitOtpVerification() {
         const data = await res.json();
 
         if (res.ok) {
-            showNotification('✅ Resolution verified! Civic grievance officially confirmed & closed.', 'success');
+            showNotification('Resolution verified! Civic grievance officially confirmed & closed.', 'success');
             closeOtpVerifyModal();
             setTimeout(() => {
                 if (typeof loadComplaints === 'function') loadComplaints();
@@ -2724,8 +2582,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Initialize Typewriter Placeholder
-    initTypewriterPlaceholder();
+
 });
 
 // In-App Reopen Modal Functions
@@ -2797,7 +2654,7 @@ async function submitReopenIssue() {
         });
         const data = await res.json();
         if (res.ok) {
-            showNotification('⚠️ Issue reopened and escalated to field crews with elevated priority!', 'warning');
+            showNotification('Issue reopened and escalated to field crews with elevated priority!', 'warning');
             closeReopenModal();
             setTimeout(() => {
                 if (typeof loadComplaints === 'function') loadComplaints();
@@ -2821,29 +2678,10 @@ async function submitReopenIssue() {
 // ULTRA-SMOOTH TYPEWRITER ANIMATION & AI POLISH ENGINE
 // ═══════════════════════════════════════════════════════════════════
 
-let activeTypewriterTimer = null;
-
-function typewriterWrite(textarea, text, speed = 16) {
+function typewriterWrite(textarea, text) {
     if (!textarea) return;
-    if (activeTypewriterTimer) clearInterval(activeTypewriterTimer);
-
-    textarea.value = '';
+    textarea.value = text;
     textarea.focus();
-    const indicator = document.getElementById('typewriter-indicator');
-    if (indicator) indicator.style.display = 'inline-block';
-
-    let index = 0;
-    activeTypewriterTimer = setInterval(() => {
-        if (index < text.length) {
-            textarea.value += text.charAt(index);
-            index++;
-            textarea.scrollTop = textarea.scrollHeight;
-        } else {
-            clearInterval(activeTypewriterTimer);
-            activeTypewriterTimer = null;
-            if (indicator) indicator.style.display = 'none';
-        }
-    }, speed);
 }
 
 const PRESET_ISSUES = {
@@ -2920,52 +2758,9 @@ function polishWithAI() {
     }
 
     typewriterWrite(textarea, polishedText, 14);
-    showNotification('✨ Issue text polished with formal municipal phrasing!', 'success');
+    showNotification('Issue text polished with formal municipal phrasing!', 'success');
 }
 
-// Rotating Typewriter Placeholder
-function initTypewriterPlaceholder() {
-    const textarea = document.getElementById('issue-description');
-    if (!textarea) return;
-
-    const phrases = [
-        'e.g. Deep pothole near main crossroad causing traffic jams...',
-        'e.g. Streetlight flickering and completely off after 8 PM...',
-        'e.g. Broken water pipeline leaking clean water across sidewalk...',
-        'e.g. Solid waste container overflowing with garbage near park...',
-        'e.g. Open damaged manhole cover posing danger to pedestrians...'
-    ];
-
-    let phraseIndex = 0;
-    let charIndex = 0;
-    let isDeleting = false;
-    let isPaused = false;
-
-    textarea.addEventListener('focus', () => { isPaused = true; });
-    textarea.addEventListener('blur', () => { isPaused = false; });
-
-    setInterval(() => {
-        if (isPaused || textarea.value.length > 0) return;
-
-        const currentPhrase = phrases[phraseIndex];
-        if (isDeleting) {
-            charIndex--;
-            textarea.setAttribute('placeholder', currentPhrase.substring(0, charIndex));
-            if (charIndex === 0) {
-                isDeleting = false;
-                phraseIndex = (phraseIndex + 1) % phrases.length;
-            }
-        } else {
-            charIndex++;
-            textarea.setAttribute('placeholder', currentPhrase.substring(0, charIndex));
-            if (charIndex === currentPhrase.length) {
-                isDeleting = true;
-            }
-        }
-    }, 110);
-}
-
-// ═══════════════════════════════════════════════════════════════════
 // GLOBAL WINDOW EXPORTS (Guarantees every button across all portals functions)
 // ═══════════════════════════════════════════════════════════════════
 

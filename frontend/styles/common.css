@@ -2,7 +2,7 @@
     background: white;
     border: 1px solid var(--line);
     border-top: 3px solid var(--navy);
-    border-radius: 5px;
+    border-radius: var(--panel-radius);
     max-width: 490px;
     padding: clamp(18px,4vw,36px);
     margin-block: 10px 36px;

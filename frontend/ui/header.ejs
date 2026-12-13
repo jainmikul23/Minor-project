@@ -27,9 +27,8 @@
             <% for (const [label, url] of links) { %>
                 <a href="<%= url %>" <%- title === label ? 'aria-current="page"' : '' %>><%= label %></a>
             <% } %>
-            <% if (typeof dashboard === 'undefined') { %>
                 <details class="login-menu">
-                    <summary>Login</summary>
+                    <summary><%= typeof dashboard === 'undefined' ? 'Login' : 'Portals' %></summary>
                     <div>
                         <a href="/user/login">Citizen login</a>
                         <a href="/official/login">Official login</a>
@@ -37,7 +36,6 @@
                         <a href="/admin/login">Admin login</a>
                     </div>
                 </details>
-            <% } %>
         </nav>
     </div>
 </header>

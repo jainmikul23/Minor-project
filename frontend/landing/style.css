@@ -16,7 +16,7 @@
 .block { padding-block: 28px }
 .block h2 { margin-bottom: 18px }
 .roles, .guide ol, .assistance { display: grid }
-.roles { border: 1px solid var(--line); background: white; border-radius: 6px }
+.roles { border: 1px solid var(--line); background: white; border-radius: var(--panel-radius) }
 .role-entry {
     display: grid; grid-template-columns: 44px 1fr; gap: 3px 16px; align-items: start;
     text-decoration: none; padding: 16px; border-bottom: 1px solid var(--line);
@@ -28,7 +28,7 @@
 .role-entry span { font-weight: 650; font-size: .925rem; margin-top: 4px; display: flex; align-items: center; gap: 12px }
 .role-entry span::after {
     content: ""; width: 8px; height: 8px; border: solid; border-width: 2px 2px 0 0;
-    transform: rotate(45deg); transition: transform 160ms ease-out;
+    transform: rotate(45deg); transition: transform var(--small) var(--in);
 }
 .role-entry:hover span { text-decoration: underline }
 .role-entry:hover span::after { transform: translateX(3px) rotate(45deg) }
@@ -41,7 +41,7 @@
 }
 .guide h3 { font-size: 1rem }
 .assistance { padding-block: 24px; gap: 12px; align-items: start }
-.assistance details, .info { background: white; border: 1px solid var(--line); border-radius: 5px }
+.assistance details, .info { background: white; border: 1px solid var(--line); border-radius: var(--control-radius) }
 .assistance summary { padding: 10px 18px; width: 100%; justify-content: space-between; font-weight: 600 }
 .assistance summary::after { content: "+"; font-size: 1.25rem }
 .assistance details[open] summary::after { content: "−" }
@@ -55,7 +55,7 @@
 .info { padding: clamp(18px,4vw,42px); max-width: 850px }
 .info h2 { margin-top: 24px }
 .info p { margin-block: 10px; max-width: 66ch }
-.info p a { display: inline }
+.info p a { display: inline-flex }
 .directory { display: grid; margin-top: 20px }
 .directory a { border-top: 1px solid var(--line); justify-content: start }
 .contact-form { max-width: 640px }

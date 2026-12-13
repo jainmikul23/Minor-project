@@ -1,62 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Citizen Portal - Municipal Services</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <title>Citizen dashboard | Civic Issue Portal</title>
+    <%- include('../ui/head') %>
     <link rel="stylesheet" href="/user/styles/citizen.css">
-    <link rel="stylesheet" href="/css/motion-engine.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    <script defer src="/ui/dashboard.js"></script>
 </head>
-
-<body>
-    <!-- Soothing 3D Ambient Aurora Background Orbs -->
-    <div class="ambient-background" aria-hidden="true">
-        <div class="aurora-orb aurora-orb-1"></div>
-        <div class="aurora-orb aurora-orb-2"></div>
-        <div class="aurora-orb aurora-orb-3"></div>
-        <div class="aurora-orb aurora-orb-4"></div>
-    </div>
-
-    <header class="top-bar">
-        <div class="top-bar-left">
-            <div class="logo">
-                <a href="/">
-                    <div class="logo-icon-wrap">
-                        <i class="fas fa-city"></i>
-                    </div>
-                    <span>Citizen Portal</span>
-                </a>
-            </div>
-        </div>
-
-        <nav class="top-bar-nav">
-            <a href="/" class="top-nav-link"><i class="fas fa-home"></i> Home</a>
-            <a href="/services" class="top-nav-link"><i class="fas fa-concierge-bell"></i> Services</a>
-            <a href="/about" class="top-nav-link"><i class="fas fa-info-circle"></i> About</a>
-            <a href="/contact" class="top-nav-link"><i class="fas fa-envelope"></i> Contact</a>
-        </nav>
-
-        <div class="top-bar-right">
-            <div style="display: flex; gap: 8px; margin-right: 4px;">
-                <a href="/official/login" class="top-nav-link" style="padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); font-size: 12px;" title="Official Portal"><i class="fas fa-hard-hat"></i> Official</a>
-                <a href="/worker/login" class="top-nav-link" style="padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); font-size: 12px;" title="Worker Portal"><i class="fas fa-tools"></i> Worker</a>
-                <a href="/admin/login" class="top-nav-link" style="padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); font-size: 12px;" title="Admin Portal"><i class="fas fa-shield-alt"></i> Admin</a>
-            </div>
-            <div class="language-switcher">
-                <select id="languageSelect">
+<body class="portal dashboard citizen-dashboard">
+    <%- include('../ui/header', {title: 'Citizen dashboard', dashboard: true}) %>
+    <div class="wrap account">
+        <h1 class="logo"><span>Citizen dashboard</span></h1>
+        <div class="language-switcher">
+                <select id="languageSelect" aria-label="Language">
                     <option value="en">English</option>
                     <option value="hi">हिन्दी</option>
                 </select>
             </div>
-            <div class="notifications icon-btn" onclick="toggleNotifications()" title="Notifications">
-                <i class="fas fa-bell"></i>
-                <span class="notification-badge">3</span>
-            </div>
-            <div class="profile-menu" onclick="toggleProfileMenu(event)" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                <div class="profile-avatar" style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #06b6d4); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);">
+            <button type="button" class="notifications icon-btn" onclick="toggleNotifications()" title="Notifications">
+                Alerts
+                <span class="notification-badge"></span>
+            </button>
+            <div role="button" tabindex="0" class="profile-menu" onclick="toggleProfileMenu(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <div class="profile-avatar" style="width: 38px; height: 38px; background: var(--navy); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; ">
                     <%= (typeof user !== 'undefined' && user.First_name) ? user.First_name.charAt(0).toUpperCase() : 'U' %>
                 </div>
                 <span style="font-weight: 600; font-size: 14px; color: #ffffff;"><%= (typeof user !== 'undefined' && user.First_name) ? user.First_name : 'Citizen' %></span>
@@ -66,47 +33,29 @@
                 <i class="fas fa-sign-out-alt"></i> Logout
             </a>
         </div>
-    </header>
 
-    <div class="main-container">
+
+    <div class="wrap main-container" id="content" tabindex="-1">
         <aside class="left-rail">
             <div class="quick-actions">
                 <h3>Quick Actions</h3>
                 <div class="action-buttons">
                     <button class="action-btn" onclick="openReportIssue()" title="File a new civic grievance">
-                        <div class="btn-icon-capsule action-icon-alert">
-                            <i class="fas fa-exclamation-triangle"></i>
-                        </div>
                         <span>Report Issue</span>
                     </button>
                     <button class="action-btn" onclick="openViewComplaints()" title="View and scroll to all submitted complaints">
-                        <div class="btn-icon-capsule action-icon-track" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">
-                            <i class="fas fa-list-check"></i>
-                        </div>
                         <span>View Complaints</span>
                     </button>
                     <button class="action-btn" onclick="openTrackComplaint()" title="Track resolution progress and verify work via OTP">
-                        <div class="btn-icon-capsule action-icon-track">
-                            <i class="fas fa-route"></i>
-                        </div>
                         <span>Track Complaint</span>
                     </button>
                     <button class="action-btn" onclick="openPayBill()" title="Municipal utility & tax payments">
-                        <div class="btn-icon-capsule action-icon-bill">
-                            <i class="fas fa-credit-card"></i>
-                        </div>
                         <span>Pay Bill</span>
                     </button>
                     <button class="action-btn" onclick="openRequestCertificate()">
-                        <div class="btn-icon-capsule action-icon-cert">
-                            <i class="fas fa-certificate"></i>
-                        </div>
                         <span>Request Certificate</span>
                     </button>
                     <button class="action-btn" onclick="openBookAppointment()">
-                        <div class="btn-icon-capsule action-icon-calendar">
-                            <i class="fas fa-calendar-alt"></i>
-                        </div>
                         <span>Book Appointment</span>
                     </button>
                 </div>
@@ -117,7 +66,7 @@
                     <span class="voice-badge"><i class="fas fa-microphone-alt"></i> AI Voice Assistant</span>
                     <span class="voice-ping-dot"></span>
                 </div>
-                <div class="voice-wave-visualizer" id="voiceWave">
+                <div hidden class="voice-wave-visualizer" id="voiceWave">
                     <span class="voice-wave-bar"></span>
                     <span class="voice-wave-bar"></span>
                     <span class="voice-wave-bar"></span>
@@ -127,18 +76,12 @@
                     <span class="voice-wave-bar"></span>
                 </div>
                 <div class="voice-controls">
-                    <button class="mic-btn" id="micBtn" onclick="toggleVoiceRecording()" title="Click to speak">
-                        <i class="fas fa-microphone"></i>
-                    </button>
+                    <button class="mic-btn" id="micBtn" onclick="toggleVoiceRecording()" title="Click to speak">Speak</button>
                     <div class="voice-status">
                         <span id="voiceStatus">Click to speak</span>
                     </div>
-                    <button class="tts-toggle" onclick="toggleTTS()" title="Toggle voice output">
-                        <i class="fas fa-volume-up"></i>
-                    </button>
-                    <button class="text-input-btn" onclick="showTextInputFallback()" title="Type message">
-                        <i class="fas fa-keyboard"></i>
-                    </button>
+                    <button class="tts-toggle" onclick="toggleTTS()" title="Toggle voice output">Audio</button>
+                    <button class="text-input-btn" onclick="showTextInputFallback()" title="Type message">Type</button>
                 </div>
                 <div class="live-transcript" id="liveTranscript">
                     <p>Voice transcript will appear here...</p>
@@ -147,7 +90,7 @@
 
         </aside>
 
-        <main class="main-content">
+        <main id="workspace" tabindex="-1" class="main-content">
             <section class="smart-start">
 
                 <div class="personalized-cards">
@@ -155,32 +98,19 @@
                         <div class="card-header">
                             <div class="card-header-left">
                                 <i class="fas fa-exclamation-circle" style="color: #ef4444;"></i>
-                                <h3>My Area Problems</h3>
+                                <h3>Local issues</h3>
                             </div>
-                            <span class="live-radar-badge"><span class="radar-ping"></span> Live Monitoring</span>
+
                         </div>
                         <div class="card-content" id="area-problems-content">
-                            <div class="alert-item urgent">
-                                <span class="alert-dot"></span>
-                                <div>
-                                    <p>Water service interruption</p>
-                                    <small>Main St. - Today 2-6 PM</small>
-                                </div>
-                            </div>
-                            <div class="alert-item info">
-                                <span class="alert-dot"></span>
-                                <div>
-                                    <p>Road construction</p>
-                                    <small>Oak Ave. - Next week</small>
-                                </div>
-                            </div>
+                            <p>View issues reported near your address.</p>
                         </div>
                         <button class="fetch-problems-btn" onclick="fetchAreaProblems()"
-                            style="margin-top: 1rem; padding: 10px 20px; background: var(--primary-blue); color: white; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-weight: 500; transition: all 0.3s ease;">
-                            <i class="fas fa-sync-alt"></i> <span>View More Problems of your area</span>
+                            style="margin-top: 1rem; padding: 10px 20px; background: var(--primary-blue); color: white; border: none; cursor: pointer; width: 100%; font-weight: 500;">
+                            <i class="fas fa-sync-alt"></i> <span>View local issues</span>
                         </button>
                         <button class="collapse-problems-btn" onclick="collapseAreaProblems()"
-                            style="margin-top: 0.5rem; padding: 8px 18px; background: #e2e8f0; color: #1e293b; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-weight: 500; transition: all 0.3s ease; display: none;">
+                            style="margin-top: 0.5rem; padding: 8px 18px; background: #e2e8f0; color: #1e293b; border: none; cursor: pointer; width: 100%; font-weight: 500; display: none;">
                             <i class="fas fa-angle-up"></i> <span>View Less</span>
                         </button>
                     </div>
@@ -189,7 +119,7 @@
                         <div class="card-header">
                             <div class="card-header-left">
                                 <i class="fas fa-chart-line" style="color: #2563eb;"></i>
-                                <h3>Quick Stats</h3>
+                                <h3>Complaint summary</h3>
                             </div>
                             <span class="live-radar-badge" style="background: rgba(37, 99, 235, 0.1); border-color: rgba(37, 99, 235, 0.25); color: #2563eb;">
                                 <i class="fas fa-bolt"></i> Realtime
@@ -199,11 +129,7 @@
                             <div class="stat-item"
                                 style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #e2e8f0;">
                                 <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div
-                                        style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #60a5fa); display: flex; align-items: center; justify-content: center;">
-                                        <i class="fas fa-exclamation-circle"
-                                            style="color: white; font-size: 1.2rem;"></i>
-                                    </div>
+
                                     <div>
                                         <p style="margin: 0; font-weight: 600; color: #1e293b;">Total Complaints</p>
                                         <small style="color: #64748b;">All time</small>
@@ -215,10 +141,7 @@
                             <div class="stat-item"
                                 style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #e2e8f0;">
                                 <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div
-                                        style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #fbbf24); display: flex; align-items: center; justify-content: center;">
-                                        <i class="fas fa-clock" style="color: white; font-size: 1.2rem;"></i>
-                                    </div>
+
                                     <div>
                                         <p style="margin: 0; font-weight: 600; color: #1e293b;">Pending</p>
                                         <small style="color: #64748b;">Awaiting action</small>
@@ -230,10 +153,7 @@
                             <div class="stat-item"
                                 style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #e2e8f0;">
                                 <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div
-                                        style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #a78bfa); display: flex; align-items: center; justify-content: center;">
-                                        <i class="fas fa-spinner" style="color: white; font-size: 1.2rem;"></i>
-                                    </div>
+
                                     <div>
                                         <p style="margin: 0; font-weight: 600; color: #1e293b;">In Progress</p>
                                         <small style="color: #64748b;">Being worked on</small>
@@ -245,10 +165,7 @@
                             <div class="stat-item"
                                 style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
                                 <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                    <div
-                                        style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #34d399); display: flex; align-items: center; justify-content: center;">
-                                        <i class="fas fa-check-circle" style="color: white; font-size: 1.2rem;"></i>
-                                    </div>
+
                                     <div>
                                         <p style="margin: 0; font-weight: 600; color: #1e293b;">Resolved</p>
                                         <small style="color: #64748b;">Completed</small>
@@ -276,21 +193,21 @@
             <section class="my-complaints-section" id="all-complaints-section" style="margin-top: 2rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px;">
                     <div>
-                        <h2 style="color: var(--dark-blue); font-size: 1.5rem; margin: 0; font-family: 'Outfit', sans-serif;">All My Complaints</h2>
-                        <p style="color: #64748b; font-size: 0.85rem; margin: 4px 0 0;">Real-time multi-factor tracking, worker assignment, and on-site OTP resolution verification</p>
+                        <h2 style="color: var(--dark-blue); font-size: 1.5rem; margin: 0; ">All My Complaints</h2>
+                        <p style="color: #64748b; font-size: 0.85rem; margin: 4px 0 0;">Check assignments, view progress and confirm completed work.</p>
                     </div>
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <button onclick="openReportIssue()"
-                            style="padding: 0.6rem 1.2rem; background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.88rem; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3); transition: all 0.2s ease;">
+                            style="padding: 0.6rem 1.2rem; background: var(--navy); color: white; border: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.88rem;">
                             <i class="fas fa-plus-circle"></i> Report Issue
                         </button>
                         <button onclick="openViewComplaints()"
-                            style="padding: 0.6rem 1.2rem; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.88rem; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); transition: all 0.2s ease;">
+                            style="padding: 0.6rem 1.2rem; background: var(--navy); color: white; border: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.88rem;">
                             <i class="fas fa-list-check"></i> View Complaints
                         </button>
                         <button onclick="openTrackComplaint()"
-                            style="padding: 0.6rem 1.2rem; background: linear-gradient(135deg, #059669, #10b981); color: white; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.88rem; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3); transition: all 0.2s ease;">
-                            <i class="fas fa-route"></i> Track Modal
+                            style="padding: 0.6rem 1.2rem; background: var(--navy); color: white; border: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.88rem;">
+                            <i class="fas fa-route"></i> Track Complaint
                         </button>
                     </div>
                 </div>
@@ -310,9 +227,7 @@
     <div id="notificationsPanel" class="notifications-panel">
         <div class="panel-header">
             <h3>Notifications</h3>
-            <button onclick="toggleNotifications()">
-                <i class="fas fa-times"></i>
-            </button>
+            <button onclick="toggleNotifications()">Close</button>
         </div>
         <div class="notifications-list" id="notificationsList">
             <p style="text-align: center; padding: 2rem; color: #64748b;">Loading notifications...</p>
@@ -331,7 +246,7 @@
 
     <!-- Help & Support Modal -->
     <div id="help-modal" class="modal">
-        <span class="close-btn" onclick="closehelp()">&times;</span>
+        <button class="close-btn" type="button" onclick="closehelp()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 20px; color: #1e3a8a;">Help & Support</h3>
 
         <div style="max-height: 400px; overflow-y: auto;">
@@ -340,21 +255,21 @@
                     Questions</h4>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
                     <strong style="color: #1e3a8a;">Q: How do I report an issue?</strong>
                     <p style="margin-top: 5px; color: #475569;">Click the "Report Issue" button, select category and
                         department, describe your issue, optionally add a photo, and submit.</p>
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
                     <strong style="color: #1e3a8a;">Q: How can I track my complaints?</strong>
                     <p style="margin-top: 5px; color: #475569;">Click "Track Complaint" to view all your complaints with
                         their current status (Pending, In-Progress, or Resolved).</p>
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
                     <strong style="color: #1e3a8a;">Q: What do the different statuses mean?</strong>
                     <p style="margin-top: 5px; color: #475569;">
                         <strong>Reported:</strong> Your complaint has been submitted<br>
@@ -364,14 +279,14 @@
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
                     <strong style="color: #1e3a8a;">Q: Can I see who is working on my complaint?</strong>
                     <p style="margin-top: 5px; color: #475569;">Yes! When your complaint is "In-Progress", you'll see
                         the assigned worker's name, phone number, and assignment date in the Track Complaint modal.</p>
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
                     <strong style="color: #1e3a8a;">Q: How do I use the Voice Assistant?</strong>
                     <p style="margin-top: 5px; color: #475569;">Click the microphone icon to speak or use the keyboard
                         icon to type your questions. The AI assistant can help you navigate the portal in Hindi or
@@ -381,10 +296,8 @@
 
             <div style="margin-bottom: 20px;">
                 <h4 style="color: #4F46E5; margin-bottom: 10px;"><i class="fas fa-phone"></i> Contact Support</h4>
-                <div style="padding: 15px; background: #f0fdf4; border-radius: 8px; border-left: 3px solid #10b981;">
-                    <p style="margin-bottom: 8px;"><strong>Email:</strong> support@imitra.gov.in</p>
-                    <p style="margin-bottom: 8px;"><strong>Phone:</strong> 1800-123-4567 (Toll Free)</p>
-                    <p style="margin-bottom: 8px;"><strong>Hours:</strong> Monday - Friday, 9:00 AM - 6:00 PM</p>
+                <div style="padding: 15px; background: #f0fdf4; border-left: 3px solid #10b981;">
+                    <a href="/contact">Project contact form (demo)</a>
                 </div>
             </div>
 
@@ -396,7 +309,7 @@
                         faster resolution
                     </li>
                     <li style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
-                        <i class="fas fa-check-circle" style="color: #10b981;"></i> Check Quick Stats to see your
+                        <i class="fas fa-check-circle" style="color: #10b981;"></i> Check Complaint summary to see your
                         complaint summary
                     </li>
                     <li style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
@@ -414,12 +327,12 @@
 
     <!-- My Profile Modal -->
     <div id="profile-modal" class="modal">
-        <span class="close-btn" onclick="closeMyProfile()">&times;</span>
+        <button class="close-btn" type="button" onclick="closeMyProfile()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 20px; color: #1e3a8a;"><i class="fas fa-user-circle"></i> My Profile</h3>
 
         <div id="profile-content" style="max-height: 400px; overflow-y: auto;">
             <div style="text-align: center; margin-bottom: 20px;">
-                <div style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 40px; color: white; font-weight: bold;"
+                <div style="width: 100px; height: 100px; background: var(--navy); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 40px; color: white; font-weight: bold;"
                     id="profile-avatar-large">
                     <%= (typeof user !== 'undefined' && user.First_name) ? user.First_name.charAt(0).toUpperCase() : 'U' %>
                 </div>
@@ -427,7 +340,7 @@
                 <p style="color: #64748b; font-size: 0.9rem;" id="profile-email"><%= (typeof user !== 'undefined' && user.Email) ? user.Email : '' %></p>
             </div>
 
-            <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
+            <div style="background: #f8fafc; padding: 20px; margin-bottom: 15px;">
                 <h4 style="color: #4F46E5; margin-bottom: 15px;"><i class="fas fa-info-circle"></i> Personal Information
                 </h4>
 
@@ -451,13 +364,13 @@
                 </div>
             </div>
 
-            <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
+            <div style="background: #f8fafc; padding: 20px; margin-bottom: 15px;">
                 <h4 style="color: #4F46E5; margin-bottom: 15px;"><i class="fas fa-map-marker-alt"></i> Address</h4>
                 <p style="color: #1e3a8a; line-height: 1.6;" id="profile-address"><%= (typeof user !== 'undefined') ? [user.Address_Line, user.City, user.State, user.Pincode].filter(Boolean).join(', ') : 'No address provided' %></p>
             </div>
 
             <div
-                style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px; color: white;">
+                style="background: var(--navy); padding: 20px; color: white;">
                 <h4 style="margin-bottom: 15px;"><i class="fas fa-chart-bar"></i> My Statistics</h4>
                 <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; text-align: center;">
                     <div>
@@ -479,7 +392,7 @@
 
     <!-- Activity History Modal -->
     <div id="activity-modal" class="modal">
-        <span class="close-btn" onclick="closeActivityreport()">&times;</span>
+        <button class="close-btn" type="button" onclick="closeActivityreport()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 20px; color: #1e3a8a;"><i class="fas fa-history"></i> Activity History</h3>
 
         <div id="activity-content" style="max-height: 400px; overflow-y: auto;">
@@ -493,10 +406,10 @@
 
 
     <div id="settings-modal" class="modal">
-        <span class="close-btn" onclick="closeSettingsModal()">&times;</span>
+        <button class="close-btn" type="button" onclick="closeSettingsModal()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 20px; color: #1e3a8a;">Settings</h3>
 
-        <div class="accessibility-controls" style="border: none; padding: 0; box-shadow: none;">
+        <div class="accessibility-controls" style="border: none; padding: 0; ">
             <h4>Accessibility</h4>
             <div class="control-group">
                 <button class="accessibility-btn" onclick="toggleHighContrast()">
@@ -518,12 +431,12 @@
 
     <!-- Pay Bill Modal -->
     <div id="pay-bill-modal" class="modal" style="max-width: 540px;">
-        <span class="close-btn" onclick="closePayBillModal()">&times;</span>
+        <button class="close-btn" type="button" onclick="closePayBillModal()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 8px; color: #1e3a8a;"><i class="fas fa-credit-card"></i> Municipal Bill Payments</h3>
-        <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1.2rem;">Review and pay your active civic utility bills securely online.</p>
+        <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1.2rem;">Sample bills only. Payment services are not connected.</p>
 
         <!-- Prominent Integration Notice -->
-        <div style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1.5px solid #93c5fd; border-radius: 14px; padding: 14px; margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-start;">
+        <div style="background: var(--navy); border: 1.5px solid #93c5fd; padding: 14px; margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-start;">
             <i class="fas fa-info-circle" style="color: #2563eb; font-size: 1.4rem; margin-top: 2px;"></i>
             <div>
                 <strong style="color: #1e3a8a; font-size: 0.95rem; display: block; margin-bottom: 3px;">We are still integrating payment services. Thank you!</strong>
@@ -534,42 +447,42 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 14px;">
-            <div style="padding: 16px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div style="padding: 16px; background: #f8fafc; border: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <h4 style="margin: 0; color: #1e3a8a; font-size: 1rem;"><i class="fas fa-tint" style="color: #3b82f6; margin-right: 6px;"></i> Water Supply Bill</h4>
                     <p style="margin: 4px 0 0; color: #64748b; font-size: 0.82rem;">Consumer #WS-45201 • Due: 15 Nov 2026</p>
                 </div>
                 <div style="text-align: right;">
                     <div style="font-weight: 700; color: #0f172a; font-size: 1.1rem; margin-bottom: 6px;">₹ 340.00</div>
-                    <button type="button" class="action-btn" onclick="window.location.href='/user/payment'" style="padding: 6px 14px; font-size: 0.82rem; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Pay Now</button>
+                    <button type="button" class="action-btn" onclick="window.location.href='/user/payment'" style="padding: 6px 14px; font-size: 0.82rem; background: #2563eb; color: white; border: none; cursor: pointer; font-weight: 600;">Payment details</button>
                 </div>
             </div>
 
-            <div style="padding: 16px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div style="padding: 16px; background: #f8fafc; border: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <h4 style="margin: 0; color: #1e3a8a; font-size: 1rem;"><i class="fas fa-home" style="color: #10b981; margin-right: 6px;"></i> Property & Municipal Tax</h4>
                     <p style="margin: 4px 0 0; color: #64748b; font-size: 0.82rem;">Holding #PT-88219 • Due: 31 Dec 2026</p>
                 </div>
                 <div style="text-align: right;">
                     <div style="font-weight: 700; color: #0f172a; font-size: 1.1rem; margin-bottom: 6px;">₹ 1,450.00</div>
-                    <button type="button" class="action-btn" onclick="window.location.href='/user/payment'" style="padding: 6px 14px; font-size: 0.82rem; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Pay Now</button>
+                    <button type="button" class="action-btn" onclick="window.location.href='/user/payment'" style="padding: 6px 14px; font-size: 0.82rem; background: #2563eb; color: white; border: none; cursor: pointer; font-weight: 600;">Payment details</button>
                 </div>
             </div>
 
-            <div style="padding: 16px; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div style="padding: 16px; background: #f8fafc; border: 1.5px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <h4 style="margin: 0; color: #1e3a8a; font-size: 1rem;"><i class="fas fa-trash-alt" style="color: #f59e0b; margin-right: 6px;"></i> Sanitation Cess</h4>
                     <p style="margin: 4px 0 0; color: #64748b; font-size: 0.82rem;">Quarter Q3-2026 • Due: 30 Nov 2026</p>
                 </div>
                 <div style="text-align: right;">
                     <div style="font-weight: 700; color: #0f172a; font-size: 1.1rem; margin-bottom: 6px;">₹ 120.00</div>
-                    <button type="button" class="action-btn" onclick="window.location.href='/user/payment'" style="padding: 6px 14px; font-size: 0.82rem; background: #2563eb; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Pay Now</button>
+                    <button type="button" class="action-btn" onclick="window.location.href='/user/payment'" style="padding: 6px 14px; font-size: 0.82rem; background: #2563eb; color: white; border: none; cursor: pointer; font-weight: 600;">Payment details</button>
                 </div>
             </div>
         </div>
 
         <div style="margin-top: 18px; text-align: center;">
-            <a href="/user/payment" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, #0071e3, #005bb5); color: white; border-radius: 9999px; text-decoration: none; font-size: 0.9rem; font-weight: 600;">
+            <a href="/user/payment" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: var(--navy); color: white; text-decoration: none; font-size: 0.9rem; font-weight: 600;">
                 <i class="fas fa-external-link-alt"></i> Go to Payment Status Page
             </a>
         </div>
@@ -577,13 +490,13 @@
 
     <!-- Request Certificate Modal -->
     <div id="certificate-modal" class="modal" style="max-width: 520px;">
-        <span class="close-btn" onclick="closeCertificateModal()">&times;</span>
+        <button class="close-btn" type="button" onclick="closeCertificateModal()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 20px; color: #1e3a8a;"><i class="fas fa-certificate"></i> Request Government Certificate</h3>
         <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem;">Apply for official municipal documentation online.</p>
 
         <form id="certificate-form" onsubmit="submitCertificateRequest(event)">
             <label for="cert-type" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Certificate Type *</label>
-            <select id="cert-type" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 14px;">
+            <select id="cert-type" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; margin-bottom: 14px;">
                 <option value="">-- Choose Certificate --</option>
                 <option value="Birth Certificate">Birth Certificate</option>
                 <option value="Domicile Certificate">Domicile / Residence Certificate</option>
@@ -593,27 +506,27 @@
             </select>
 
             <label for="cert-applicant-name" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Applicant Full Name *</label>
-            <input type="text" id="cert-applicant-name" required value="<%= (typeof user !== 'undefined' && user.First_name) ? (user.First_name + ' ' + (user.Last_name || '')) : '' %>" style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 14px;">
+            <input type="text" id="cert-applicant-name" required value="<%= (typeof user !== 'undefined' && user.First_name) ? (user.First_name + ' ' + (user.Last_name || '')) : '' %>" style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; margin-bottom: 14px;">
 
             <label for="cert-purpose" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Purpose of Application *</label>
-            <textarea id="cert-purpose" rows="3" required placeholder="E.g., Passport verification, school admission, job application..." style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 18px;"></textarea>
+            <textarea id="cert-purpose" rows="3" required placeholder="E.g., Passport verification, school admission, job application..." style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; margin-bottom: 18px;"></textarea>
 
-            <button type="submit" style="width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 1rem;">
+            <button type="submit" style="width: 100%; padding: 12px; background: #2563eb; color: white; border: none; font-weight: 600; cursor: pointer; font-size: 1rem;">
                 <i class="fas fa-paper-plane" style="margin-right: 6px;"></i> Submit Certificate Request
             </button>
         </form>
-        <div id="cert-success-alert" style="display: none; margin-top: 18px; padding: 14px; border-radius: 8px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 0.9rem;"></div>
+        <div id="cert-success-alert" style="display: none; margin-top: 18px; padding: 14px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 0.9rem;"></div>
     </div>
 
     <!-- Book Appointment Modal -->
     <div id="appointment-modal" class="modal" style="max-width: 520px;">
-        <span class="close-btn" onclick="closeAppointmentModal()">&times;</span>
+        <button class="close-btn" type="button" onclick="closeAppointmentModal()" aria-label="Close">Close</button>
         <h3 style="margin-bottom: 20px; color: #1e3a8a;"><i class="fas fa-calendar-alt"></i> Book Municipal Officer Appointment</h3>
         <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem;">Schedule a face-to-face or video consultation with city officials.</p>
 
         <form id="appointment-form" onsubmit="submitAppointmentBooking(event)">
             <label for="apt-dept" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Department *</label>
-            <select id="apt-dept" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 14px;">
+            <select id="apt-dept" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; margin-bottom: 14px;">
                 <option value="">-- Choose Department --</option>
                 <option value="Water Supply">Water Supply Department</option>
                 <option value="Electricity">Electricity & Power</option>
@@ -625,11 +538,11 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                 <div>
                     <label for="apt-date" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Preferred Date *</label>
-                    <input type="date" id="apt-date" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px;">
+                    <input type="date" id="apt-date" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1;">
                 </div>
                 <div>
                     <label for="apt-slot" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Time Slot *</label>
-                    <select id="apt-slot" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px;">
+                    <select id="apt-slot" required style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1;">
                         <option value="10:00 AM - 11:30 AM">Morning (10:00 - 11:30 AM)</option>
                         <option value="11:30 AM - 01:00 PM">Noon (11:30 AM - 01:00 PM)</option>
                         <option value="02:30 PM - 04:00 PM">Afternoon (02:30 - 04:00 PM)</option>
@@ -639,20 +552,20 @@
             </div>
 
             <label for="apt-notes" style="font-weight: 600; color: #334155; display: block; margin-bottom: 6px;">Discussion Topic / Grievance Details</label>
-            <textarea id="apt-notes" rows="3" placeholder="Briefly describe what you'd like to discuss..." style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; margin-bottom: 18px;"></textarea>
+            <textarea id="apt-notes" rows="3" placeholder="Briefly describe what you'd like to discuss..." style="width: 100%; padding: 10px; border: 1.5px solid #cbd5e1; margin-bottom: 18px;"></textarea>
 
-            <button type="submit" style="width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 1rem;">
+            <button type="submit" style="width: 100%; padding: 12px; background: #2563eb; color: white; border: none; font-weight: 600; cursor: pointer; font-size: 1rem;">
                 <i class="fas fa-check-circle" style="margin-right: 6px;"></i> Confirm Appointment
             </button>
         </form>
-        <div id="apt-success-alert" style="display: none; margin-top: 18px; padding: 14px; border-radius: 8px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 0.9rem;"></div>
+        <div id="apt-success-alert" style="display: none; margin-top: 18px; padding: 14px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 0.9rem;"></div>
     </div>
 
-    <div id="report-issue-modal" class="modal">
+    <div id="report-issue-modal" class="modal" role="dialog" aria-modal="true" aria-label="Report an issue">
         <form id="report-issue-form" class="modal-form" enctype="multipart/form-data" method="POST"
             action="/user/registerComplain">
 
-            <span class="close-btn" onclick="closeReportModal()">&times;</span>
+            <button class="close-btn" type="button" onclick="closeReportModal()" aria-label="Close">Close</button>
             <h3 style="margin-bottom: 20px; color: #1e3a8a;">Report an Issue</h3>
 
             <!-- Category -->
@@ -684,40 +597,41 @@
                         <i class="fas fa-pen-nib" style="color: #3b82f6; margin-right: 4px;"></i> Issue Description *
                     </label>
                     <span style="font-size: 11px; color: #64748b; font-style: italic;">
-                        ⚡ Click any template to animate-type
+                        Choose a template or type below
                     </span>
                 </div>
                 <div class="quick-preset-chips" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
-                    <button type="button" class="preset-chip" onclick="typewritePreset('pothole')">🕳️ Deep Pothole</button>
-                    <button type="button" class="preset-chip" onclick="typewritePreset('streetlight')">💡 Streetlight Out</button>
-                    <button type="button" class="preset-chip" onclick="typewritePreset('waterleak')">🚰 Water Pipeline Leak</button>
-                    <button type="button" class="preset-chip" onclick="typewritePreset('garbage')">🗑️ Garbage Overflow</button>
-                    <button type="button" class="preset-chip" onclick="typewritePreset('manhole')">⚠️ Broken Manhole</button>
-                    <button type="button" class="preset-chip" onclick="typewritePreset('drainage')">🌊 Sewage Blockage</button>
+                    <button type="button" class="preset-chip" onclick="typewritePreset('pothole')">Deep Pothole</button>
+                    <button type="button" class="preset-chip" onclick="typewritePreset('streetlight')">Streetlight Out</button>
+                    <button type="button" class="preset-chip" onclick="typewritePreset('waterleak')">Water Pipeline Leak</button>
+                    <button type="button" class="preset-chip" onclick="typewritePreset('garbage')">Garbage Overflow</button>
+                    <button type="button" class="preset-chip" onclick="typewritePreset('manhole')">Broken Manhole</button>
+                    <button type="button" class="preset-chip" onclick="typewritePreset('drainage')">Sewage Blockage</button>
                 </div>
             </div>
 
             <div style="position: relative;">
-                <textarea id="issue-description" name="description" required rows="4" 
+                <textarea id="issue-description" name="description" required rows="4"
                     placeholder="Describe your civic issue in detail..."
-                    style="width: 100%; border-radius: 12px; border: 1.5px solid #cbd5e1; padding: 12px; font-family: inherit; font-size: 14px; line-height: 1.5; box-sizing: border-box; transition: all 0.2s ease;"></textarea>
-                <div id="typewriter-indicator" style="display: none; position: absolute; bottom: 12px; right: 12px; font-size: 11.5px; color: #2563eb; background: rgba(239, 246, 255, 0.95); padding: 3px 9px; border-radius: 6px; font-weight: 600; pointer-events: none; border: 1px solid #bfdbfe; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+                    style="width: 100%; border: 1.5px solid #cbd5e1; padding: 12px; font-family: inherit; font-size: 14px; line-height: 1.5; box-sizing: border-box;"></textarea>
+                <div id="typewriter-indicator" style="display: none; position: absolute; bottom: 12px; right: 12px; font-size: 11.5px; color: #2563eb; background: rgba(239, 246, 255, 0.95); padding: 3px 9px; font-weight: 600; pointer-events: none; border: 1px solid #bfdbfe; ">
                     <i class="fas fa-keyboard fa-fade"></i> Typing...
                 </div>
             </div>
 
             <!-- Smart AI Assist Polish Button -->
             <div style="display: flex; justify-content: flex-end; margin-top: 6px; margin-bottom: 14px;">
-                <button type="button" onclick="polishWithAI()" class="ai-polish-btn" style="background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%); border: 1px solid #bfdbfe; color: #2563eb; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease;">
-                    <i class="fas fa-wand-magic-sparkles" style="color: #8b5cf6;"></i> AI Polish & Auto-Format Description
+                <button type="button" onclick="polishWithAI()" class="ai-polish-btn" style="background: var(--navy); border: 1px solid #bfdbfe; color: #2563eb; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-wand-magic-sparkles" style="color: #8b5cf6;"></i> Polish description
                 </button>
             </div>
 
             <!-- REAL-TIME CAMERA CAPTURE -->
-            <label>Take Photo </label>
+            <label>Photo and location (optional)</label>
+            <p>Allow camera and location access to attach a photo with GPS. Check the address below before submitting.</p>
 
             <video id="cameraPreview" autoplay playsinline
-                style="width:100%; border-radius:8px; display:none; margin-bottom:10px;">
+                style="width:100%; display:none; margin-bottom:10px;">
             </video>
 
             <canvas id="capturedImage" style="display:none;"></canvas>
@@ -740,7 +654,7 @@
 
             <!-- Pincode -->
             <label for="issue-pincode">Pincode *</label>
-            <input type="text" id="issue-pincode" name="Pincode" required value="<%= user.Pincode %>">
+            <input type="text" id="issue-pincode" inputmode="numeric" name="Pincode" required value="<%= user.Pincode %>">
 
             <!-- State -->
             <label for="issue-state">State *</label>
@@ -764,13 +678,11 @@
 
     <!-- Dedicated In-App Resolution OTP Verification Modal (Research Paper Section V-E) -->
     <div id="otp-verify-modal" class="modal" style="max-width: 480px; text-align: center;">
-        <span class="close-btn" onclick="closeOtpVerifyModal()">&times;</span>
-        
-        <div style="width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(135deg, #10b981, #059669); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35); margin-bottom: 14px;">
-            <i class="fas fa-key"></i>
-        </div>
+        <button class="close-btn" type="button" onclick="closeOtpVerifyModal()" aria-label="Close">Close</button>
 
-        <h3 style="margin: 0 0 6px; color: #065f46; font-size: 22px; font-weight: 800; font-family: 'Outfit', sans-serif;">
+
+
+        <h3 style="margin: 0 0 6px; color: #065f46; font-size: 22px; font-weight: 800; ">
             Verify Work Completion
         </h3>
         <p style="color: #64748b; font-size: 13.5px; margin: 0 0 16px; line-height: 1.5;">
@@ -778,7 +690,7 @@
         </p>
 
         <!-- Ticket Context Capsule -->
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 20px; font-size: 13px; color: #334155; display: flex; justify-content: space-between; align-items: center;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 14px; margin-bottom: 20px; font-size: 13px; color: #334155; display: flex; justify-content: space-between; align-items: center;">
             <span><i class="fas fa-hashtag" style="color: #3b82f6;"></i> Ticket <strong id="otpModalComplaintId">#--</strong></span>
             <span id="otpModalCategory" style="font-weight: 600; color: #1e293b;">--</span>
         </div>
@@ -794,12 +706,12 @@
         </div>
 
         <!-- Helper: Pre-fill / Display Resident OTP -->
-        <div style="background: rgba(16, 185, 129, 0.08); border: 1px dashed #10b981; border-radius: 10px; padding: 8px 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="background: rgba(16, 185, 129, 0.08); border: 1px dashed #10b981; padding: 8px 14px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
             <div style="text-align: left;">
                 <span style="font-size: 11px; text-transform: uppercase; color: #047857; font-weight: 700; letter-spacing: 0.5px; display: block;">Your Assigned OTP</span>
                 <span id="otpModalKnownOtp" style="font-family: monospace; font-size: 17px; font-weight: 800; color: #065f46; letter-spacing: 2px;">------</span>
             </div>
-            <button type="button" onclick="autofillMyOtp()" style="background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+            <button type="button" onclick="autofillMyOtp()" style="background: #10b981; color: white; border: none; padding: 6px 12px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
                 <i class="fas fa-magic"></i> Auto-fill OTP
             </button>
         </div>
@@ -807,10 +719,10 @@
         <div id="otp-error-msg" style="display: none; color: #ef4444; font-size: 12.5px; font-weight: 600; margin-bottom: 12px;"></div>
 
         <div style="display: flex; gap: 10px;">
-            <button type="button" onclick="closeOtpVerifyModal()" style="flex: 1; padding: 12px; border: 1px solid #cbd5e1; background: white; border-radius: 10px; font-weight: 600; color: #64748b; cursor: pointer;">
+            <button type="button" onclick="closeOtpVerifyModal()" style="flex: 1; padding: 12px; border: 1px solid #cbd5e1; background: white; font-weight: 600; color: #64748b; cursor: pointer;">
                 Cancel
             </button>
-            <button type="button" id="btnSubmitOtpVerification" onclick="submitOtpVerification()" style="flex: 2; padding: 12px; background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <button type="button" id="btnSubmitOtpVerification" onclick="submitOtpVerification()" style="flex: 2; padding: 12px; background: var(--navy); color: white; border: none; font-weight: 700; font-size: 14px; cursor: pointer;  display: flex; align-items: center; justify-content: center; gap: 8px;">
                 <i class="fas fa-check-double"></i> Confirm & Close Ticket
             </button>
         </div>
@@ -818,11 +730,9 @@
 
     <!-- Dedicated In-App Reopen Modal -->
     <div id="reopen-issue-modal" class="modal" style="max-width: 500px;">
-        <span class="close-btn" onclick="closeReopenModal()">&times;</span>
+        <button class="close-btn" type="button" onclick="closeReopenModal()" aria-label="Close">Close</button>
         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <div style="width: 44px; height: 44px; border-radius: 12px; background: #fee2e2; color: #b91c1c; display: flex; align-items: center; justify-content: center; font-size: 20px;">
-                <i class="fas fa-rotate-left"></i>
-            </div>
+
             <div>
                 <h3 style="margin: 0; color: #991b1b; font-size: 18px; font-weight: 700;">Reopen Grievance</h3>
                 <p style="margin: 2px 0 0; color: #64748b; font-size: 12.5px;">Ticket will be escalated with high priority</p>
@@ -840,11 +750,11 @@
         </div>
 
         <label for="reopen-reason-text" style="font-size: 13px; font-weight: 600; color: #1e3a8a;">Detailed Explanation *</label>
-        <textarea id="reopen-reason-text" rows="3" placeholder="Explain why the resolution was not satisfactory..." style="width: 100%; border-radius: 10px; border: 1.5px solid #cbd5e1; padding: 10px; font-family: inherit; font-size: 13.5px; box-sizing: border-box; margin-top: 4px; margin-bottom: 16px;"></textarea>
+        <textarea id="reopen-reason-text" rows="3" placeholder="Explain why the resolution was not satisfactory..." style="width: 100%; border: 1.5px solid #cbd5e1; padding: 10px; font-family: inherit; font-size: 13.5px; box-sizing: border-box; margin-top: 4px; margin-bottom: 16px;"></textarea>
 
         <div style="display: flex; gap: 10px;">
-            <button type="button" onclick="closeReopenModal()" style="flex: 1; padding: 10px; border: 1px solid #cbd5e1; background: white; border-radius: 8px; font-weight: 600; color: #64748b; cursor: pointer;">Cancel</button>
-            <button type="button" id="btnSubmitReopen" onclick="submitReopenIssue()" style="flex: 2; padding: 10px; background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);">
+            <button type="button" onclick="closeReopenModal()" style="flex: 1; padding: 10px; border: 1px solid #cbd5e1; background: white; font-weight: 600; color: #64748b; cursor: pointer;">Cancel</button>
+            <button type="button" id="btnSubmitReopen" onclick="submitReopenIssue()" style="flex: 2; padding: 10px; background: var(--navy); color: white; border: none; font-weight: 700; cursor: pointer; ">
                 <i class="fas fa-fire"></i> Reopen & Escalate Ticket
             </button>
         </div>
@@ -1099,7 +1009,7 @@
                     _duplicateComplaintId = null;
 
                     const toast = document.createElement('div');
-                    toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;z-index:99999;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:1rem 1.5rem;border-radius:12px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.3);';
+                    toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;z-index:99999;background:var(--navy);color:#fff;padding:1rem 1.5rem;font-weight:600;';
                     toast.innerHTML = '<i class="fas fa-check-circle"></i> Issue confirmed! This helps prioritise the fix.';
                     document.body.appendChild(toast);
                     setTimeout(() => toast.remove(), 4000);
@@ -1128,12 +1038,12 @@
 
         function showToast(message, type) {
             const colors = {
-                success: 'linear-gradient(135deg,#10b981,#059669)',
-                error: 'linear-gradient(135deg,#ef4444,#dc2626)',
-                info: 'linear-gradient(135deg,#3b82f6,#2563eb)'
+                success: 'var(--navy)',
+                error: 'var(--navy)',
+                info: 'var(--navy)'
             };
             const toast = document.createElement('div');
-            toast.style.cssText = `position:fixed;bottom:2rem;right:2rem;z-index:99999;background:${colors[type] || colors.info};color:#fff;padding:1rem 1.5rem;border-radius:12px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.3);`;
+            toast.style.cssText = `position:fixed;bottom:2rem;right:2rem;z-index:99999;background:${colors[type] || colors.info};color:#fff;padding:1rem 1.5rem;font-weight:600;`;
             toast.textContent = message;
             document.body.appendChild(toast);
             setTimeout(() => toast.remove(), 4000);
@@ -1149,7 +1059,7 @@
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    showToast('✅ Issue confirmed! This helps prioritise the fix.', 'success');
+                    showToast('Issue confirmed! This helps prioritise the fix.', 'success');
                 } else {
                     showToast(data.message || 'Could not confirm issue.', 'error');
                 }
@@ -1182,7 +1092,7 @@
             if (urlParams.get('complaintSuccess') === '1') {
                 const complaintId = urlParams.get('complaintId');
                 setTimeout(() => {
-                    const msg = `🎉 Complaint #${complaintId || ''} successfully filed and routed to Municipal Field Team! Priority Score calculated.`;
+                    const msg = `Complaint #${complaintId || ''} successfully filed and routed to Municipal Field Team! Priority Score calculated.`;
                     if (typeof showToast === 'function') {
                         showToast(msg, 'success');
                     } else if (typeof showNotification === 'function') {
@@ -1200,29 +1110,27 @@
     </script>
 
     <!-- Duplicate Detection Modal -->
-    <div id="duplicateModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);align-items:center;justify-content:center;" class="hidden">
-      <div style="background:var(--glass-bg,rgba(255,255,255,0.1));backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:2rem;max-width:480px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.4);">
+    <div id="duplicateModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;" class="hidden">
+      <div style="background:white;border:1px solid rgba(255,255,255,0.2);padding:2rem;max-width:480px;width:90%;">
         <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem;">
-          <div style="width:48px;height:48px;background:linear-gradient(135deg,#f093fb,#f5576c);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <i class="fas fa-search-location" style="color:#fff;font-size:1.3rem;"></i>
-          </div>
+
           <div>
             <h3 style="margin:0;font-size:1.1rem;font-weight:700;">Similar Issue Found Nearby!</h3>
             <p style="margin:0;font-size:0.82rem;opacity:0.7;">An active complaint exists within 500 metres of your location</p>
           </div>
         </div>
-        <div id="duplicateDetails" style="background:rgba(255,255,255,0.05);border-radius:12px;padding:1rem;margin-bottom:1.2rem;font-size:0.88rem;line-height:1.6;"></div>
+        <div id="duplicateDetails" style="background:rgba(255,255,255,0.05);padding:1rem;margin-bottom:1.2rem;font-size:0.88rem;line-height:1.6;"></div>
         <p style="font-size:0.85rem;opacity:0.8;margin-bottom:1.2rem;">
-          <i class="fas fa-info-circle"></i> Confirming an existing issue is faster and helps prioritise it. 
+          <i class="fas fa-info-circle"></i> Confirming an existing issue is faster and helps prioritise it.
           Only file a new complaint if your issue is different.
         </p>
         <div style="display:flex;gap:0.8rem;flex-wrap:wrap;">
-          <button id="confirmExistingBtn" onclick="confirmExistingComplaint()" 
-            style="flex:1;min-width:140px;padding:0.75rem 1rem;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;">
+          <button id="confirmExistingBtn" onclick="confirmExistingComplaint()"
+            style="flex:1;min-width:140px;padding:0.75rem 1rem;background:var(--navy);color:#fff;border:none;font-size:0.9rem;font-weight:600;cursor:pointer;">
             <i class="fas fa-thumbs-up"></i> Yes, I See This Too!
           </button>
-          <button onclick="closeDuplicateModal()" 
-            style="flex:1;min-width:140px;padding:0.75rem 1rem;background:rgba(255,255,255,0.1);color:inherit;border:1px solid rgba(255,255,255,0.2);border-radius:10px;font-size:0.9rem;cursor:pointer;">
+          <button onclick="closeDuplicateModal()"
+            style="flex:1;min-width:140px;padding:0.75rem 1rem;background:rgba(255,255,255,0.1);color:inherit;border:1px solid rgba(255,255,255,0.2);font-size:0.9rem;cursor:pointer;">
             <i class="fas fa-plus"></i> File New Complaint
           </button>
         </div>
@@ -1231,13 +1139,6 @@
 
     <!-- AI Chatbot Widget -->
     <script src="/js/aiChatbot.js"></script>
-
-    <!-- Premium Animation & Smooth Scroll Engine -->
-    <script src="/vendor/lenis.min.js"></script>
-    <script src="/vendor/gsap.min.js"></script>
-    <script src="/vendor/ScrollTrigger.min.js"></script>
-    <script src="/vendor/anime.min.js"></script>
-    <script src="/js/motion-engine.js"></script>
+    <%- include('../ui/footer', {role: 'citizen'}) %>
 </body>
-
 </html>

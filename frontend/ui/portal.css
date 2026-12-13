@@ -12,6 +12,18 @@
     unicode-range: U+0900-097F;
 }
 :root {
+    --panel-radius: 16px;
+    --control-radius: 12px;
+    --dialog-radius: 20px;
+    --badge-radius: 999px;
+    --tap: 85ms;
+    --small: 150ms;
+    --panel-time: 240ms;
+    --page-time: 340ms;
+    --stagger: 40ms;
+    --in: cubic-bezier(0.16, 1, 0.3, 1);
+    --out: cubic-bezier(0.4, 0, 1, 1);
+    --exit: calc(var(--panel-time) * .7);
     --navy: #10365c;
     --ink: #112d49;
     --muted: #465c71;
@@ -47,9 +59,9 @@ body.portal {
 .portal h2 { font-size: 1.4rem }
 .portal h3 { font-size: 1.125rem }
 .portal :where(a) { color: var(--link); text-underline-offset: 3px }
-.portal :where(a, button, summary) { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit }
+.portal :where(a, button, summary) { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit }
 .portal :where(button) { border: 0; color: inherit; background: transparent; padding: 0 10px }
-.portal :where(button,summary,.primary,.secondary) { transition: transform 160ms ease-out, opacity 160ms ease-out }
+.portal :where(button,summary,.primary,.secondary) { transition: transform var(--tap) var(--out), opacity var(--small) var(--in) }
 .portal :where(button, .primary, .secondary):active { transform: translateY(2px) }
 .portal :where(button:disabled) { cursor: default; opacity: .7 }
 .portal :focus-visible { outline: 3px solid #a64a00 !important; outline-offset: 2px; box-shadow: 0 0 0 2px white !important }
@@ -60,14 +72,14 @@ body.portal {
     background: white; color: #10365c; padding: 0 max(20px, 50% - 13rem);
     display: grid; align-content: center; justify-items: center; gap: 18px;
     text-align: center; font-weight: 700; pointer-events: none;
-    opacity: 0; visibility: hidden; transition: opacity 170ms ease-out, visibility 0s 170ms;
+    opacity: 0; visibility: hidden; transition: opacity var(--exit) var(--out), visibility 0s var(--exit);
 }
 .starting .startup { opacity: 1; visibility: visible; transition: none }
 .startup span { height: 3px; width: 60%; background: #ffa337; transform-origin: left }
 .starting .startup span { animation: progress 250ms ease-out both }
 @keyframes progress { from { transform: scaleX(.1) } }
 @keyframes enter { from { opacity: 0; transform: translateY(4px) } }
-.portal #content, details[open] > div, #navigation.expanded { animation: enter 190ms ease-out }
+details[open] > div, #navigation.expanded { animation: enter var(--panel-time) var(--in) }
 .access-bar { background: var(--paper); font-size: .8125rem; font-weight: 500 }
 .access-bar .wrap, .mast .wrap, .site-end .wrap, .site-end nav, #navigation {
     display: flex; align-items: center; flex-wrap: wrap;
@@ -92,11 +104,11 @@ body.portal {
 #navigation a { flex: 1 0 auto; overflow-wrap: normal; padding-inline: 5px }
 #navigation a:hover, #navigation [aria-current], .site-end a:hover { text-decoration: underline 2px var(--accent); text-underline-offset: 7px }
 .login-menu { width: 100%; position: relative }
-.login-menu summary { background: white; border-radius: 5px; color: var(--navy); gap: 14px; width: 100%; padding: 0 20px; font-weight: 650; list-style: none }
+.login-menu summary { background: white; border-radius: var(--control-radius); color: var(--navy); gap: 14px; width: 100%; padding: 0 20px; font-weight: 650; list-style: none }
 .login-menu summary::-webkit-details-marker { display: none }
 .login-menu summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg) }
 .login-menu[open] summary::after { transform: rotate(225deg) }
-.login-menu div { display: grid; background: var(--paper); color: var(--navy); border: 1px solid var(--line); padding: 8px; border-radius: 5px }
+.login-menu div { display: grid; background: var(--paper); color: var(--navy); border: 1px solid var(--line); padding: 8px; border-radius: var(--control-radius) }
 .login-menu a { justify-content: start }
 .trail { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; font-size: .875rem; padding-block: 4px }
 .trail > :not(:first-child)::before { content: "/"; margin-right: 10px; color: var(--muted) }
@@ -114,14 +126,14 @@ body.portal {
 .portal:has(:is(input,textarea,select):focus) .bottom-bar { display: none }
 .portal :is(.primary,.secondary,.btn-3d-primary,.btn-submit) {
     text-decoration: none; font-weight: 650; color: white; background: var(--navy);
-    border-radius: 5px; padding: 10px 20px; border: 1px solid var(--navy); text-align: center;
+    border-radius: var(--control-radius); padding: 10px 20px; border: 1px solid var(--navy); text-align: center;
 }
 .portal .bottom-bar .primary { padding-inline: 6px }
 .portal .secondary { color: var(--navy); background: white }
 .portal :is(.primary,.secondary,.btn-3d-primary,.btn-submit):hover { background: #214e7c; color: white }
 .portal :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=range]),textarea,select) {
     font: inherit; font-size: max(16px,1rem) !important; color: var(--ink);
-    border-radius: 4px; padding: 10px 12px; min-height: 48px;
+    border-radius: var(--control-radius); padding: 10px 12px; min-height: 48px;
     border: 1px solid #8295a7; background: white; width: 100%; min-width: 0;
 }
 .portal label { display: block; font-weight: 600; margin-bottom: 6px }
@@ -148,15 +160,10 @@ body.portal {
     .mast .wrap { padding-block: 19px }
 }
 html.contrast { --line: #fff; --paper: #000; --navy: #000; --canvas: #000; --ink: #fff; --muted: #fff; --link: #ff0 }
-html.contrast body.portal, html.contrast body.portal *:not(svg *) {
+html.contrast body.portal, html.contrast body.portal *:not(svg *, .modal-overlay, .admin-modal-backdrop, .worker-modal-backdrop) {
     color: white !important; background-color: black !important; border-color: white !important;
 }
 html.contrast body.portal :is(a,button,summary) { color: yellow !important; text-decoration: underline }
 html.contrast body.portal :is(button,input,textarea,select,summary) { border: 1px solid white !important }
 html.contrast body.portal :focus-visible { outline-color: yellow !important }
 html.contrast .portal ::placeholder { color: #ddd }
-@media (prefers-reduced-motion: reduce) {
-    html, body.portal *, body.portal *::before, body.portal *::after {
-        scroll-behavior: auto !important; animation: none !important; transition: none !important;
-    }
-}
