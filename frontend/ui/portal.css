@@ -76,7 +76,7 @@ body.portal {
 }
 .starting .startup { opacity: 1; visibility: visible; transition: none }
 .startup span { height: 3px; width: 60%; background: #ffa337; transform-origin: left }
-.starting .startup span { animation: progress 250ms ease-out both }
+:root:not(.starting) .startup img { visibility: hidden }
 @keyframes progress { from { transform: scaleX(.1) } }
 @keyframes enter { from { opacity: 0; transform: translateY(4px) } }
 details[open] > div, #navigation.expanded { animation: enter var(--panel-time) var(--in) }
@@ -96,7 +96,7 @@ details[open] > div, #navigation.expanded { animation: enter var(--panel-time) v
 .mast .wrap, .site-end .wrap { justify-content: space-between; gap: 8px; padding-block: 14px }
 .mast a, .site-end a, .bottom-bar a { color: inherit; text-decoration: none }
 .identity { gap: 10px; line-height: 1.35; font-size: 1.125rem; font-weight: 700 }
-.identity img { width: 36px; height: auto }
+.identity img { display: block; width: min(55vw, 204px); height: auto }
 .identity small { display: none; font-size: .8125rem; font-weight: 400; margin-top: 4px }
 #menu-button { gap: 6px; font-size: .875rem; font-weight: 600; padding-inline: 3px }
 #navigation { display: none; width: 100%; font-weight: 500; gap: 0 12px }
@@ -148,8 +148,10 @@ details[open] > div, #navigation.expanded { animation: enter var(--panel-time) v
     .size-label { display: block; margin-right: 6px }
     #contrast { margin-left: 12px; padding-left: 24px; border-left: 1px solid var(--line) }
     .identity { font-size: 1.45rem; gap: 14px }
-    .identity img { width: 48px }
-    .identity small { display: block }
+    .identity img { width: 246px }
+}
+@media (min-width: 1150px) {
+    .identity small { display: block; max-width: 235px; padding-left: 16px; margin: 0; border-left: 1px solid #afc3dc }
 }
 @media (min-width: 960px) {
     body.portal { padding-bottom: 0 }

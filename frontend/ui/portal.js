@@ -27,10 +27,23 @@
             const emblem = document.querySelector('.identity img');
             const from = document.querySelector('.startup img').getBoundingClientRect();
             const to = emblem.getBoundingClientRect();
-            play(emblem, [
-                {translate: (from.x - to.x) + 'px ' + (from.y - to.y) + 'px', scale: from.width / to.width},
-                {translate: '0 0', scale: 1}
-            ], false, 'page-time');
+            // The pin occupies the leading 88 of the wordmark’s 508 design units.
+            if (!reduced.matches && emblem.animate && to.width) {
+                const mark = document.querySelector('.startup img').cloneNode();
+                Object.assign(mark.style, {
+                    position: 'fixed', top: from.y + 'px', left: from.x + 'px',
+                    zIndex: 1000000, pointerEvents: 'none'
+                });
+                document.body.append(mark);
+                const x = to.left + to.width * 44 / 508 - from.left - from.width / 2;
+                const y = to.top + to.height / 2 - from.top - from.height / 2;
+                play(mark, [
+                    { transform: 'none', opacity: 1 },
+                    { opacity: 1, offset: .55 },
+                    { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + to.height / from.height + ')', opacity: 0 }
+                ], false, 'page-time').finished.then(() => mark.remove(), () => mark.remove());
+                play(emblem, [{opacity: 0}, {opacity: 1}], false, 'page-time');
+            }
         }
         root.classList.remove('starting');
         try { sessionStorage.setItem('civic-ready', '1'); } catch {}

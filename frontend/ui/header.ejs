@@ -1,6 +1,6 @@
 <% const links = [['Home','/'], ['Services','/services'], ['About','/about'], ['Contact','/contact']]; %>
 <div class="startup" role="status">
-    <img src="/ui/pin.svg" width="56" height="66" alt="">
+    <img src="/ui/logo-mark.svg" width="66" height="66" alt="">
     Crowdsourced Civic Issue Reporting and Resolution System
     <span></span>
 </div>
@@ -17,8 +17,11 @@
 <header class="mast">
     <div class="wrap">
         <a href="/" class="identity">
-            <img src="/ui/pin.svg" alt="" width="50" height="58">
-            <span>Civic Issue Portal<small>Crowdsourced Civic Issue Reporting and Resolution System</small></span>
+            <picture>
+                <source media="print" srcset="/ui/logo-horizontal.svg">
+                <img src="/ui/logo-horizontal-white.svg" alt="Civic Issue Portal" width="508" height="120" fetchpriority="high">
+            </picture>
+            <small>Crowdsourced Civic Issue Reporting and Resolution System</small>
         </a>
         <button id="menu-button" type="button" aria-controls="navigation" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20" fill="none" stroke="currentColor" stroke-width="2"/></svg>Menu
