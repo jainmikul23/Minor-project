@@ -116,9 +116,7 @@
                             if (result.token) localStorage.setItem('workerToken', result.token);
                         } catch (e) {}
                     }
-                    setTimeout(() => {
-                        window.location.href = apiBase + (result.redirect || '/worker/dashboard') + (result.token ? ('?workerToken=' + encodeURIComponent(result.token)) : '');
-                    }, 500);
+                    window.location.href = apiBase + (result.redirect || '/worker/dashboard') + (result.token ? ('?workerToken=' + encodeURIComponent(result.token)) : '');
                 } else {
                     showAppleAlert(result.error || 'Worker credentials not found. Please check phone and PIN.', 'error');
                     loginBtn.disabled = false;

@@ -1,10 +1,51 @@
 (() => {
     const root = document.documentElement;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const style = getComputedStyle(root);
+    const duration = key => parseFloat(style.getPropertyValue('--' + key));
+    function play(element, frames, exit = false, timing = 'panel-time') {
+        if (!element?.animate) return;
+        const keyframes = reduced.matches ? [{opacity: 0}, {opacity: 1}] : frames;
+        return element.animate(exit ? [...keyframes].reverse() : keyframes, {
+            duration: duration(timing) * (exit ? .7 : 1),
+            easing: style.getPropertyValue(exit ? '--out' : '--in').trim()
+        });
+    }
+    window.portalMotion = {
+        play,
+        dismiss(element) {
+            if (!element || element.inert) return;
+            element.inert = true;
+            const exit = play(element, [{opacity: 0, translate: '0 6px'}, {opacity: 1, translate: '0 0'}], true);
+            if (exit) exit.finished.finally(() => element.remove());
+            else element.remove();
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
+        if (root.classList.contains('starting')) {
+            const emblem = document.querySelector('.identity img');
+            const from = document.querySelector('.startup img').getBoundingClientRect();
+            const to = emblem.getBoundingClientRect();
+            play(emblem, [
+                {translate: (from.x - to.x) + 'px ' + (from.y - to.y) + 'px', scale: from.width / to.width},
+                {translate: '0 0', scale: 1}
+            ], false, 'page-time');
+        }
         root.classList.remove('starting');
         try { sessionStorage.setItem('civic-ready', '1'); } catch {}
     });
 
+    // Warm only public assets. Never cache pages, account data, uploads or API calls.
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/civic-sw.js').catch(() => {}));
+    }
+    if (document.querySelector('.intro') && !navigator.connection?.saveData) {
+        const hint = document.createElement('link');
+        hint.rel = 'prefetch';
+        hint.href = '/styles/common.css';
+        document.head.appendChild(hint);
+    }
     const contrast = document.querySelector('#contrast');
     contrast.setAttribute('aria-pressed', root.classList.contains('contrast'));
     contrast.onclick = () => {

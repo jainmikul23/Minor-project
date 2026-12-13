@@ -363,7 +363,7 @@ window.openRejectModal = function (complaintId) {
                 <h3 style="margin: 0; font-size: 1.25rem; color: #0f172a;  display: flex; align-items: center; gap: 8px;">
                     <i class="fas fa-ban" style="color: #ef4444;"></i> Reject Complaint #${complaintId}
                 </h3>
-                <button class="modal-close-btn" onclick="document.getElementById('reject-modal-overlay').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('reject-modal-overlay'))">&times;</button>
             </div>
             <div class="modal-body">
                 <p style="color: #64748b; margin-top: 0; font-size: 0.92rem; line-height: 1.45;">
@@ -379,7 +379,7 @@ window.openRejectModal = function (complaintId) {
                 </div>
                 <textarea id="reject-reason-text" placeholder="Enter detailed rejection justification (required)..." style="width: 100%; height: 110px; padding: 10px 12px; border: 1.5px solid #cbd5e1; font-family: inherit; font-size: 0.9rem; resize: vertical; box-sizing: border-box;"></textarea>
                 <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.2rem;">
-                    <button class="btn-action-secondary" onclick="document.getElementById('reject-modal-overlay').remove()">Cancel</button>
+                    <button class="btn-action-secondary" onclick="portalMotion.dismiss(document.getElementById('reject-modal-overlay'))">Cancel</button>
                     <button class="btn-action-danger" onclick="submitReject(${complaintId})" style="background: #ef4444; color: white;">
                         <i class="fas fa-ban"></i> Confirm Rejection
                     </button>
@@ -409,7 +409,7 @@ window.submitReject = async function (complaintId) {
         if (res.ok) {
             alert(data.message || 'Complaint successfully rejected.');
             const modal = document.getElementById('reject-modal-overlay');
-            if (modal) modal.remove();
+            if (modal) portalMotion.dismiss(modal);
             await loadStaffData();
         } else {
             alert(data.message || 'Failed to reject complaint');
@@ -688,7 +688,7 @@ window.viewTask = function(taskId) {
                         ${complaint.category_name || 'Civic Grievance'} • ${complaint.department_name || 'Municipal Department'}
                     </p>
                 </div>
-                <button class="modal-close-btn" onclick="document.getElementById('task-detail-modal').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('task-detail-modal'))">&times;</button>
             </div>
 
             <!-- Content -->
@@ -856,22 +856,22 @@ window.viewTask = function(taskId) {
                 <!-- Action Buttons -->
                 <div style="display: flex; gap: 0.75rem; padding-top: 1rem; border-top: 1.5px solid #e2e8f0; flex-wrap: wrap;">
                     ${complaint.status === 'reported' ? `
-                        <button onclick="document.getElementById('task-detail-modal').remove(); startTask(${complaint.complaint_id});"
+                        <button onclick="portalMotion.dismiss(document.getElementById('task-detail-modal')); startTask(${complaint.complaint_id});"
                                 class="btn-action-primary" style="flex: 1;">
                             <i class="fas fa-user-plus"></i> Assign Worker
                         </button>
-                        <button onclick="document.getElementById('task-detail-modal').remove(); openRejectModal(${complaint.complaint_id});"
+                        <button onclick="portalMotion.dismiss(document.getElementById('task-detail-modal')); openRejectModal(${complaint.complaint_id});"
                                 class="btn-action-danger">
                             <i class="fas fa-ban"></i> Reject
                         </button>
                     ` : ''}
                     ${complaint.status === 'in-progress' ? `
-                        <button onclick="document.getElementById('task-detail-modal').remove(); completeTask(${complaint.complaint_id});"
+                        <button onclick="portalMotion.dismiss(document.getElementById('task-detail-modal')); completeTask(${complaint.complaint_id});"
                                 class="btn-action-emerald" style="flex: 1;">
                             <i class="fas fa-check-double"></i> Mark Resolved
                         </button>
                     ` : ''}
-                    <button onclick="document.getElementById('task-detail-modal').remove()"
+                    <button onclick="portalMotion.dismiss(document.getElementById('task-detail-modal'))"
                             class="btn-action-secondary" style="flex: 1;">
                         <i class="fas fa-times"></i> Close
                     </button>
@@ -1032,7 +1032,7 @@ window.openGuidelinesModal = function() {
         <div class="admin-modal-box" style="max-width: 620px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-book" style="color: #2563eb; margin-right: 8px;"></i>Department SOPs & SLA Guidelines</h3>
-                <button class="modal-close-btn" onclick="document.getElementById('guidelines-submodal').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('guidelines-submodal'))">&times;</button>
             </div>
             <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.92rem; color: #334155; line-height: 1.5;">
                 <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 12px 16px;">
@@ -1053,7 +1053,7 @@ window.openGuidelinesModal = function() {
                 </div>
             </div>
             <div style="text-align: right; margin-top: 1.5rem;">
-                <button onclick="document.getElementById('guidelines-submodal').remove()" class="btn-action-primary">Got it</button>
+                <button onclick="portalMotion.dismiss(document.getElementById('guidelines-submodal'))" class="btn-action-primary">Got it</button>
             </div>
         </div>
     `;
@@ -1074,11 +1074,11 @@ window.openEmergencyContactsModal = function() {
         <div class="admin-modal-box" style="max-width: 620px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-phone-alt" style="color: #10b981; margin-right: 8px;"></i>Municipal Emergency Helplines</h3>
-                <button class="modal-close-btn" onclick="document.getElementById('contacts-submodal').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('contacts-submodal'))">&times;</button>
             </div>
             <p>This student project has no emergency service or verified department numbers.</p>
             <div style="text-align: right; margin-top: 1.5rem;">
-                <button onclick="document.getElementById('contacts-submodal').remove()" class="btn-action-primary">Close</button>
+                <button onclick="portalMotion.dismiss(document.getElementById('contacts-submodal'))" class="btn-action-primary">Close</button>
             </div>
         </div>
     `;
@@ -1099,7 +1099,7 @@ window.openEquipmentChecklistModal = function() {
         <div class="admin-modal-box" style="max-width: 580px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-wrench" style="color: #f59e0b; margin-right: 8px;"></i>Field Equipment Readiness Checklist</h3>
-                <button class="modal-close-btn" onclick="document.getElementById('checklist-submodal').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('checklist-submodal'))">&times;</button>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem;">
                 <label style="display: flex; align-items: center; gap: 10px; background: #f8fafc; padding: 10px 14px; cursor: pointer;">
@@ -1128,7 +1128,7 @@ window.openEquipmentChecklistModal = function() {
                 </label>
             </div>
             <div style="text-align: right; margin-top: 1.5rem;">
-                <button onclick="alert('Checklist reviewed in this demo.'); document.getElementById('checklist-submodal').remove();" class="btn-action-primary">Save Checklist</button>
+                <button onclick="alert('Checklist reviewed in this demo.'); portalMotion.dismiss(document.getElementById('checklist-submodal'));" class="btn-action-primary">Save Checklist</button>
             </div>
         </div>
     `;
@@ -1367,7 +1367,7 @@ window.reportIssue = function() {
         <div class="admin-modal-box" style="max-width: 520px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-exclamation-circle" style="color: #ef4444; margin-right: 8px;"></i>Report Field Obstacle</h3>
-                <button class="modal-close-btn" onclick="document.getElementById('report-issue-modal').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('report-issue-modal'))">&times;</button>
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-weight: 700; font-size: 0.85rem; color: #1e293b; margin-bottom: 6px;">Obstacle Classification:</label>
@@ -1384,7 +1384,7 @@ window.reportIssue = function() {
                 <textarea id="issue-description-text" placeholder="Explain the obstacle and required action..." style="width: 100%; height: 100px; padding: 10px 12px; border: 1.5px solid #cbd5e1; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button onclick="document.getElementById('report-issue-modal').remove()" class="btn-action-secondary">Cancel</button>
+                <button onclick="portalMotion.dismiss(document.getElementById('report-issue-modal'))" class="btn-action-secondary">Cancel</button>
                 <button onclick="submitFieldIssue()" class="btn-action-danger">
                     <i class="fas fa-paper-plane"></i> Submit Report
                 </button>
@@ -1431,7 +1431,7 @@ window.requestSupport = function() {
         <div class="admin-modal-box" style="max-width: 520px; padding: 2rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;">
                 <h3 style="margin: 0; color: #0f172a; font-size: 1.25rem; "><i class="fas fa-hands-helping" style="color: #2563eb; margin-right: 8px;"></i>Request Supervisor Support</h3>
-                <button class="modal-close-btn" onclick="document.getElementById('request-support-modal').remove()">&times;</button>
+                <button class="modal-close-btn" onclick="portalMotion.dismiss(document.getElementById('request-support-modal'))">&times;</button>
             </div>
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-weight: 700; font-size: 0.85rem; color: #1e293b; margin-bottom: 6px;">Support Needed:</label>
@@ -1447,7 +1447,7 @@ window.requestSupport = function() {
                 <textarea id="support-description-text" placeholder="Specify location, urgency, and requirements..." style="width: 100%; height: 100px; padding: 10px 12px; border: 1.5px solid #cbd5e1; font-family: inherit; resize: vertical; box-sizing: border-box;"></textarea>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button onclick="document.getElementById('request-support-modal').remove()" class="btn-action-secondary">Cancel</button>
+                <button onclick="portalMotion.dismiss(document.getElementById('request-support-modal'))" class="btn-action-secondary">Cancel</button>
                 <button onclick="submitSupportRequest()" class="btn-action-primary">
                     <i class="fas fa-paper-plane"></i> Dispatch Request
                 </button>

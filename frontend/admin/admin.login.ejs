@@ -114,9 +114,7 @@
                     btnText.innerHTML = 'Authorized! Redirecting...';
                     loginBtn.style.background = '#11623f';
                     showAppleAlert('Authorized! Launching central administrative dashboard...', 'success');
-                    setTimeout(() => {
-                        window.location.href = apiBase + (result.redirect || '/admin/dashboard') + (result.token ? ('?adminToken=' + encodeURIComponent(result.token)) : '');
-                    }, 500);
+                    window.location.href = apiBase + (result.redirect || '/admin/dashboard') + (result.token ? ('?adminToken=' + encodeURIComponent(result.token)) : '');
                 } else {
                     showAppleAlert(result.error || 'Invalid admin credentials', 'error');
                     loginBtn.disabled = false;

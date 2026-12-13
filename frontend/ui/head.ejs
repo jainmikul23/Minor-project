@@ -5,6 +5,10 @@
 <link rel="preload" href="/ui/fonts/noto-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/ui/portal.css">
 <script>
+    addEventListener('pagereveal', event => {
+        const move = window.navigation?.activation;
+        document.documentElement.classList.toggle('back', move?.navigationType === 'traverse' && move.from?.index > move.entry?.index);
+    });
     try {
         const root = document.documentElement;
         root.dataset.size = localStorage.getItem('civic-size') || '0';

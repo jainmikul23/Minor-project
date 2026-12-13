@@ -120,9 +120,7 @@
                             if (result.token) localStorage.setItem('token', result.token);
                         } catch (e) {}
                     }
-                    setTimeout(() => {
-                        window.location.href = apiBase + '/official/profile' + (result.token ? ('?officialToken=' + encodeURIComponent(result.token)) : '');
-                    }, 500);
+                    window.location.href = apiBase + '/official/profile' + (result.token ? ('?officialToken=' + encodeURIComponent(result.token)) : '');
                 } else {
                     showAppleAlert(result.error || result.message || 'Invalid credentials', 'error');
                     loginBtn.disabled = false;

@@ -30,3 +30,103 @@
         else if (field.tagName === 'SELECT') field.setAttribute('aria-label', field.options[0]?.text || field.id);
     });
 })();
+
+(() => {
+    const sheets = '.modal,.tracking-modal-card,.worker-modal-box,.admin-modal-box';
+    const hosts = '.modal,#tracking-modal-overlay,.worker-modal-backdrop,.admin-modal-backdrop';
+    const open = new Map();
+    let trigger;
+    const mobile = matchMedia('(max-width: 699px)');
+    const closeControl = sheet => sheet.querySelector('.close-btn,.modal-close-btn,[onclick^="closeProof"],[onclick^="closeComplaint"],[onclick^="closeAddWorker"]');
+
+    function addGrip(sheet) {
+        if (sheet.querySelector('.sheet-grip') || !closeControl(sheet)) return;
+        const grip = document.createElement('div');
+        grip.className = 'sheet-grip';
+        grip.setAttribute('aria-hidden', 'true');
+        sheet.prepend(grip);
+        grip.onpointerdown = event => {
+            const start = event.clientY;
+            grip.setPointerCapture(event.pointerId);
+            let distance = 0;
+            grip.onpointermove = move => {
+                distance = Math.max(0, move.clientY - start);
+                sheet.style.translate = '0 ' + distance + 'px';
+            };
+            grip.onlostpointercapture = () => {
+                grip.onpointermove = null;
+                sheet.style.translate = '';
+                if (distance > Math.min(110, sheet.offsetHeight / 5)) closeControl(sheet).click();
+                else portalMotion.play(sheet, [{translate: '0 ' + distance + 'px'}, {translate: '0 0'}]);
+            };
+        };
+    }
+
+    function animateSheet(sheet, origin, exit) {
+        const end = sheet.getBoundingClientRect();
+        const start = origin?.getBoundingClientRect();
+        const expand = start && start.bottom > 0 && start.top < innerHeight && end.width && end.height;
+        const initial = expand ? {
+            translate: (start.x - end.x + (start.width - end.width) / 2) + 'px ' +
+                (start.y - end.y + (start.height - end.height) / 2) + 'px',
+            scale: Math.min(1, start.width / end.width, start.height / end.height), opacity: .25
+        } : {translate: mobile.matches ? '0 48px' : '0 12px', scale: 1, opacity: 0};
+        portalMotion.play(sheet, [initial, {translate: '0 0', scale: 1, opacity: 1}], exit);
+    }
+
+    function update(host) {
+        const sheet = host.matches(sheets) ? host : host.querySelector(sheets);
+        if (!sheet) return;
+        const visible = !host.inert && (host.matches('.modal') ? host.style.display === 'block'
+            : host.matches('#tracking-modal-overlay') || host.classList.contains('open') ||
+              host.style.display === 'flex' || (host.matches('.official-dashboard .admin-modal-backdrop') && !host.style.display));
+        if (visible === open.has(host)) return;
+        if (visible) {
+            const source = trigger?.closest('.complaint-card,.complaint-item-card,.admin-table tr');
+            open.set(host, {sheet, source, trigger});
+            addGrip(sheet);
+            const close = closeControl(sheet);
+            if (close) close.setAttribute('aria-label','Close');
+            sheet.setAttribute('role','dialog');
+            sheet.setAttribute('aria-modal','true');
+            const heading = sheet.querySelector('h2,h3,h4');
+            if (heading) sheet.setAttribute('aria-label', heading.textContent.trim());
+            if (!host.dataset.refresh) {
+                animateSheet(sheet, source);
+                close?.focus({preventScroll:true});
+            }
+        } else {
+            const entry = open.get(host);
+            open.delete(host);
+            animateSheet(sheet, entry.source, true);
+            entry.trigger?.focus({preventScroll:true});
+        }
+    }
+    const watch = host => {
+        const observer = new MutationObserver(() => update(host));
+        observer.observe(host, {attributes:true, attributeFilter:['style','class','inert']});
+        update(host);
+    };
+    document.querySelectorAll(hosts).forEach(watch);
+    new MutationObserver(changes => {
+        for (const change of changes) {
+            for (const removed of change.removedNodes) open.delete(removed);
+            for (const node of change.addedNodes) if (node.matches?.(hosts)) watch(node);
+        }
+    }).observe(document.body, {childList:true});
+    document.addEventListener('click', e => {
+        trigger = e.target.closest('button,a,[role=button]');
+    }, true);
+    document.addEventListener('keydown', event => {
+        const top = [...open.values()].at(-1);
+        if (!top || document.querySelector('#duplicateModal[style*="display: flex"]')) return;
+        if (event.key === 'Escape') closeControl(top.sheet)?.click();
+        if (event.key !== 'Tab') return;
+        const items = [...top.sheet.querySelectorAll('a,button,input,select,textarea')].filter(el => !el.disabled && el.offsetWidth);
+        const first = items[0], last = items.at(-1);
+        if (first && (event.shiftKey ? first : last) === document.activeElement) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    });
+})();

@@ -167,3 +167,66 @@ html.contrast body.portal :is(a,button,summary) { color: yellow !important; text
 html.contrast body.portal :is(button,input,textarea,select,summary) { border: 1px solid white !important }
 html.contrast body.portal :focus-visible { outline-color: yellow !important }
 html.contrast .portal ::placeholder { color: #ddd }
+
+/* Native navigation keeps back/forward history and scroll restoration. */
+@view-transition { navigation: auto }
+:root { --direction: 1 }
+:root.back { --direction: -1 }
+::view-transition-group(root) { animation-duration: var(--page-time); pointer-events: none }
+::view-transition-old(root) { animation: exit-page calc(var(--page-time) * .7) var(--out) both }
+::view-transition-new(root) { animation: enter-page var(--page-time) var(--in) both }
+::view-transition { pointer-events: none }
+@keyframes enter-page { from { opacity: 0; transform: translateX(calc(var(--direction) * 28px)) } }
+@keyframes exit-page { to { opacity: 0; transform: translateX(calc(var(--direction) * -18px)) } }
+@keyframes fade { from { opacity: 0 } }
+@keyframes draw { from { stroke-dashoffset: 30 } to { stroke-dashoffset: 0 } }
+@keyframes load-line { from { transform: scaleX(.1) } to { transform: scaleX(.92) } }
+@supports not (view-transition-name: none) {
+    .portal #content { animation: enter-page var(--page-time) var(--in) }
+}
+.starting .startup span { animation: load-line var(--page-time) var(--in) both }
+.starting .startup img { animation: enter var(--panel-time) var(--in) }
+body.portal :is(button,summary,.primary,.secondary):active { transition-duration: var(--tap) !important; opacity: .84 }
+body.portal :is(.notice,.notification,#apple-alert,.email-error,.phone-error,.pincode-error,.message,.ai-chat-message) {
+    animation: enter var(--small) var(--in);
+}
+.portal .notice, .dashboard .notification { border-radius: var(--control-radius); display: flex; align-items: center; gap: 10px }
+.confirmation-tick { flex: none; width: 28px; height: 28px; stroke: currentColor; stroke-width: 2.5; fill: none; stroke-dasharray: 30; animation: draw var(--panel-time) var(--in) both }
+[aria-busy=true] { position: relative }
+button[aria-busy=true]::after {
+    content: ""; position: absolute; height: 3px; left: 8px; right: 8px; bottom: 3px; background: var(--accent);
+    transform-origin: left; animation: load-line var(--page-time) var(--in) alternate infinite;
+}
+.portal :is(.role-entry,.guide li,.complaint-card,.complaint-item,.task-card,.complaint-item-card,.request-item,.notification-item,tbody tr):nth-child(-n+6) {
+    animation: enter var(--panel-time) var(--in) backwards;
+    animation-delay: calc(var(--order,0) * var(--stagger));
+}
+:where(.portal) :nth-child(2) { --order: 1 }
+:where(.portal) :nth-child(3) { --order: 2 }
+:where(.portal) :nth-child(4) { --order: 3 }
+:where(.portal) :nth-child(5) { --order: 4 }
+:where(.portal) :nth-child(6) { --order: 5 }
+:where(.portal) :first-child { --order: 0 }
+@supports (transition-behavior: allow-discrete) {
+    .portal :is(#apple-alert,.email-error,.pincode-error,.phone-error,.complaint-item,.tab-panel,.notifications-panel,.profile-menu-dropdown,.ai-chat-widget,.admin-modal-backdrop,.worker-modal-backdrop,.modal-overlay,.modal,#duplicateModal),
+    .portal #navigation {
+        transition: opacity var(--exit) var(--out), display var(--exit) allow-discrete;
+    }
+    .portal :is(#apple-alert,.email-error,.pincode-error,.phone-error,.complaint-item,.modal,.ai-chat-widget,.admin-modal-backdrop,#duplicateModal)[style*="display: none"],
+    .portal :is(.tab-panel,.notifications-panel,.profile-menu-dropdown):not(.active),
+    .portal :is(.admin-modal-backdrop,.worker-modal-backdrop):not(.open):not(.official-dashboard *),
+    .portal .modal-overlay:not(.active):not([style*="display: block"]) { opacity: 0; pointer-events: none }
+    @media (max-width:959px) {
+        .portal #navigation:not(.expanded) { opacity: 0; pointer-events: none }
+    }
+    .portal details::details-content { transition: opacity var(--exit) var(--out), content-visibility var(--exit) allow-discrete }
+    .portal details:not([open])::details-content { opacity: 0; pointer-events: none }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { --page-time: 120ms; --panel-time: 120ms; --small: 120ms; --stagger: 0ms }
+    html, body.portal *, body.portal *::before, body.portal *::after { scroll-behavior: auto !important; transition-property: opacity !important; animation-duration: 120ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important }
+    body.portal :is(#content, .startup img, .tab-panel, .role-entry, li, tr, .complaint-item, .complaint-card, .task-card, .complaint-item-card, .notification, .notice, .message, .request-item, .notifications-panel, .profile-menu-dropdown, .ai-chat-widget, #navigation.expanded, details[open] > div) { animation-name: fade !important }
+    body.portal :is(button,summary,.primary,.secondary):active { transform: none !important }
+    ::view-transition-new(root) { animation: fade var(--small) var(--in) both }
+    ::view-transition-old(root) { animation: fade var(--small) var(--out) reverse both }
+}

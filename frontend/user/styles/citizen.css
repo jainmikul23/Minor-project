@@ -290,3 +290,44 @@
     .dashboard .main-container .admin-card { padding: 12px !important }
     .dashboard .modal .quick-preset-chips { display: grid !important; grid-template-columns: 1fr 1fr }
 }
+/* Keep long evidence lists out of layout until they approach the viewport. */
+.dashboard :is(.complaint-card,.complaint-item,.task-card,.complaint-item-card):nth-child(n+7) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 440px;
+}
+.dashboard .timeline li.reached { animation-delay: calc(var(--order,0) * var(--stagger)) }
+.dashboard .timeline li.reached:has(+ .reached)::after {
+    background: var(--resolved); transform-origin: top;
+    animation: draw-line var(--small) var(--in) calc(var(--order,0) * var(--stagger)) backwards;
+}
+@keyframes draw-line { from { transform: scaleY(0) } }
+@media (min-width: 700px) {
+    .tracking-modal-card .timeline li.reached:has(+ .reached)::after { transform-origin: left; animation-name: progress }
+}
+.dashboard .sheet-grip { display: none }
+.dashboard :is(.admin-modal-box,.worker-modal-box,.tracking-modal-card,.modal) { position: relative }
+.dashboard .modal { position: fixed }
+.dashboard .admin-modal-box .modal-close-btn { font-size: 1.35rem !important; padding: 6px !important }
+.dashboard input[type=checkbox] { font-size: 16px; flex: none }
+.dashboard .modal, .dashboard .admin-modal-box, .dashboard .tracking-modal-card, .dashboard .worker-modal-box { border-radius: var(--dialog-radius) !important }
+.dashboard .user-loading, .dashboard .loading-row { min-height: 120px; padding-block: 12px }
+.loading-row::before,.user-loading::before { content: ""; display: block; width: 80%; height: 12px; margin-bottom: 16px; border-radius: var(--badge-radius); background: #d6e3ed; animation: skeleton var(--page-time) var(--in) infinite alternate }
+.dashboard .modal-body { min-height: 0 }
+@media (max-width: 699px) {
+    .dashboard :is(.modal-overlay,.admin-modal-backdrop,.worker-modal-backdrop) { align-items: flex-end; padding: 0 }
+    .dashboard .modal { inset: auto 0 0; transform: none !important }
+    .dashboard :is(.modal,.admin-modal-box,.worker-modal-box,.tracking-modal-card) {
+        width: 100% !important; max-width: 100% !important; max-height: calc(100dvh - 16px - env(safe-area-inset-top)) !important;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom)) !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
+    }
+    .dashboard .sheet-grip { display: grid; place-items: center; height: 24px; touch-action: none; cursor: grab; width: 100% }
+    .sheet-grip::before { content: ""; height: 4px; width: 48px; background: #8496a5; border-radius: var(--badge-radius) }
+    .dashboard .modal > .sheet-grip,.dashboard .tracking-modal-card > .sheet-grip,.dashboard .worker-modal-box > .sheet-grip { margin-top: -10px }
+    .dashboard .admin-modal-box .modal-header { padding-block: 8px !important }
+    .dashboard .admin-modal-box .modal-header h3 { margin: 0; flex: 1 }
+    .dashboard .admin-modal-box .modal-body { flex: 1 1 auto !important }
+    .dashboard .table-space td { text-overflow: initial !important; overflow: visible !important }
+}
+@media (prefers-reduced-motion: reduce) {
+    .dashboard .timeline li.reached:has(+ .reached)::after { animation: fade var(--small) var(--in) both }
+}

@@ -392,5 +392,5 @@ function showNotification(message, type = 'info') {
     notification.setAttribute('role', 'status');
     notification.textContent = message;
     document.body.appendChild(notification);
-    setTimeout(() => notification.remove(), 4000);
+    setTimeout(() => portalMotion.dismiss(notification), 4000);
 }

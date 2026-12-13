@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/user/styles/citizen.css">
     <script defer src="/ui/dashboard.js"></script>
     <link rel="stylesheet" href="/official/officialStyles/officialStyles.css">
+    <script defer src="/official/officialJS/official.profile.js"></script>
 </head>
 <body class="portal dashboard official-dashboard">
     <%- include('../ui/header', {title: 'Official dashboard', dashboard: true}) %>
@@ -173,7 +174,7 @@
                 <div id="mainContent" class="complaints-list-box">
                     <div style="padding: 40px; text-align: center; color: #64748b;">
                         <i class="fas fa-spinner fa-spin" style="font-size: 2.5rem; color: #2563eb; margin-bottom: 12px;"></i>
-                        <p style="font-size: 1.05rem; font-weight: 600;">Loading complaints...</p>
+                        <p class="loading-row" role="status">Loading complaints…</p>
                     </div>
                 </div>
             </div>
@@ -410,7 +411,7 @@
         </div>
     </div>
 
-    <script src="/official/officialJS/official.profile.js"></script>
+
     <%- include('../ui/footer', {role: 'official'}) %>
 </body>
 </html>

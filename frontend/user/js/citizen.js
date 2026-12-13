@@ -550,6 +550,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
 
     const modal = document.createElement('div');
     modal.id = 'tracking-modal-overlay';
+    if (existing) modal.dataset.refresh = 'true';
     modal.className = 'modal-overlay active';
 
     const modalContent = document.createElement('div');
@@ -567,7 +568,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
     let complaintsHTML = `
                 <div class="panel-header">
                     <h2 id="track-heading">Track complaints</h2>
-                    <button type="button" class="close-btn" onclick="document.getElementById('tracking-modal-overlay')?.remove()">Close</button>
+                    <button type="button" class="close-btn" onclick="portalMotion.dismiss(document.getElementById('tracking-modal-overlay'))">Close</button>
                 </div>
 
                 <!-- Instant Search & Quick Filters Bar -->
@@ -606,7 +607,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                         <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; color: #94a3b8;"></i>
                         <p style="font-size: 1.15rem; font-weight: 700; margin: 0; color: #334155;">No complaints recorded yet</p>
                         <p style="font-size: 0.9rem; margin: 0.5rem 0 1rem; color: #64748b;">Click "Report Issue" to file a civic grievance with instant AI categorization</p>
-                        <button onclick="document.getElementById('tracking-modal-overlay')?.remove(); openReportIssue();" style="padding: 8px 18px; background: #2563eb; color: white; border: none; font-weight: 700; cursor: pointer;">
+                        <button onclick="portalMotion.dismiss(document.getElementById('tracking-modal-overlay')); openReportIssue();" style="padding: 8px 18px; background: #2563eb; color: white; border: none; font-weight: 700; cursor: pointer;">
                             <i class="fas fa-plus-circle"></i> File a New Complaint
                         </button>
                     </div>
@@ -866,7 +867,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
         setTimeout(() => {
             const targetCard = document.getElementById(`track-card-${focusedComplaintId}`);
             if (targetCard) {
-                targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                targetCard.scrollIntoView({ behavior: 'instant', block: 'center' });
             }
         }, 150);
     }
@@ -877,21 +878,22 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
         modalContent.scrollTop = previousScroll;
     }
     modal.onclick = (e) => {
-        if (e.target === modal) modal.remove();
+        if (e.target === modal) portalMotion.dismiss(modal);
     };
 }
 
 // Dashboard functions
-function showNotification(message, type = 'info') {
+function showNotification(message, type = 'info', confirmed = false) {
     // Create notification element
     const notification = document.createElement('div');
     notification.className = 'notification';
 
     notification.setAttribute('role', 'status');
     notification.textContent = message;
+    if (confirmed) notification.insertAdjacentHTML('afterbegin', '<svg class="confirmation-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l6 6L21 5"/></svg>');
     notification.classList.add(type);
     document.body.appendChild(notification);
-    setTimeout(() => notification.remove(), 4000);
+    setTimeout(() => portalMotion.dismiss(notification), 4000);
 }
 
 function toggleNotifications() {
@@ -1458,6 +1460,13 @@ async function submitComplaint(event) {
         formData.append('image', file); // must match multer upload.single('image')
     }
 
+    const submit = document.getElementById('submit-complaint-btn');
+    if (form.getAttribute('aria-busy') === 'true') return;
+    form.setAttribute('aria-busy', 'true');
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
+    const label = submit.textContent;
+    submit.textContent = currentLang === 'hi' ? 'भेज रहे हैं…' : 'Submitting…';
     try {
         // debug: show keys and types (File objects will show as File)
         for (const pair of formData.entries()) {
@@ -1487,7 +1496,7 @@ async function submitComplaint(event) {
             : `Complaint #${result.complaintId} submitted successfully!${pScoreText} Dispatched to Municipal Field Team.`;
 
         if (typeof showNotification === 'function') {
-            showNotification(successMsg, 'success');
+            showNotification(successMsg, 'success', true);
         } else {
             alert(successMsg);
         }
@@ -1504,7 +1513,7 @@ async function submitComplaint(event) {
 
         // Scroll to complaints view
         const cc = document.getElementById('all-complaints-container');
-        if (cc) cc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (cc) cc.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'nearest' });
 
     } catch (err) {
         console.error('Complaint submit error:', err);
@@ -1512,6 +1521,11 @@ async function submitComplaint(event) {
             ? `${TRANSLATIONS.hi.submission_failed}: ${err.message}`
             : `Submission failed: ${err.message}`;
         alert(errorMsg);
+    } finally {
+        form.removeAttribute('aria-busy');
+        submit.removeAttribute('aria-busy');
+        submit.disabled = false;
+        submit.textContent = label;
     }
 }
 
@@ -1580,7 +1594,7 @@ window.trackSpecificComplaint = function (id) {
 function openViewComplaints() {
     const el = document.getElementById('all-complaints-section') || document.getElementById('all-complaints-container') || document.querySelector('.my-complaints-section') || document.querySelector('.complaints-section');
     if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
         el.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
         el.style.boxShadow = '0 0 0 4px rgba(99, 102, 241, 0.5), 0 20px 45px rgba(99, 102, 241, 0.2)';
         el.style.borderRadius = '24px';
