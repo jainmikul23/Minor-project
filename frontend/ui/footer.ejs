@@ -1,0 +1,32 @@
+<footer class="site-end">
+    <div class="wrap">
+        <div>
+            <strong>Civic Issue Portal &nbsp; | &nbsp; SIH25031</strong>
+            <p>Student project. Not an official government website.</p>
+        </div>
+        <nav aria-label="Footer">
+            <a href="/services">Services</a>
+            <a href="/about">About</a>
+            <a href="/contact">Contact</a>
+        </nav>
+    </div>
+</footer>
+<% if (typeof role === 'undefined' || role === 'citizen') { %>
+<nav class="bottom-bar" aria-label="Quick actions">
+    <% if (typeof role !== 'undefined') { %>
+        <a href="#content">Overview</a>
+        <button type="button" class="primary" onclick="openReportIssue()">Report Issue</button>
+        <button type="button" onclick="openTrackComplaint()">Track</button>
+    <% } else { %>
+        <a href="/">Home</a>
+        <a class="primary" href="/user/login" data-task="report">Report Issue</a>
+        <a href="/user/login" data-task="track">Track</a>
+    <% } %>
+</nav>
+<% } else { %>
+<nav class="bottom-bar" aria-label="Dashboard">
+    <a href="/">Home</a>
+    <a class="primary" href="#content">Menu</a>
+    <a href="#workspace">Workspace</a>
+</nav>
+<% } %>

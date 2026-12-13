@@ -1,0 +1,15 @@
+<meta name="theme-color" content="#10365c">
+<link rel="icon" href="/ui/pin.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/ui/pin-180.png">
+<link rel="manifest" href="/ui/site.webmanifest">
+<link rel="preload" href="/ui/fonts/noto-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ui/portal.css">
+<script>
+    try {
+        const root = document.documentElement;
+        root.dataset.size = localStorage.getItem('civic-size') || '0';
+        root.classList.toggle('contrast', localStorage.getItem('civic-contrast') === 'true');
+        if (!sessionStorage.getItem('civic-ready')) root.classList.add('starting');
+    } catch {}
+</script>
+<script defer src="/ui/portal.js"></script>

@@ -1,0 +1,52 @@
+<% const links = [['Home','/'], ['Services','/services'], ['About','/about'], ['Contact','/contact']]; %>
+<div class="startup" role="status">
+    <img src="/ui/pin.svg" width="56" height="66" alt="">
+    Crowdsourced Civic Issue Reporting and Resolution System
+    <span></span>
+</div>
+<div class="access-bar">
+    <div class="wrap">
+        <a href="#content" id="skip">Skip to content</a>
+        <span class="size-label">Text size</span>
+        <button type="button" data-size-step="-1" aria-label="Decrease text size">A−</button>
+        <button type="button" data-size-step="0" aria-label="Reset text size">A</button>
+        <button type="button" data-size-step="1" aria-label="Increase text size">A+</button>
+        <button type="button" id="contrast" aria-pressed="false">High contrast</button>
+    </div>
+</div>
+<header class="mast">
+    <div class="wrap">
+        <a href="/" class="identity">
+            <img src="/ui/pin.svg" alt="" width="50" height="58">
+            <span>Civic Issue Portal<small>Crowdsourced Civic Issue Reporting and Resolution System</small></span>
+        </a>
+        <button id="menu-button" type="button" aria-controls="navigation" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20" fill="none" stroke="currentColor" stroke-width="2"/></svg>Menu
+        </button>
+        <nav id="navigation" aria-label="Main">
+            <% for (const [label, url] of links) { %>
+                <a href="<%= url %>" <%- title === label ? 'aria-current="page"' : '' %>><%= label %></a>
+            <% } %>
+            <% if (typeof dashboard === 'undefined') { %>
+                <details class="login-menu">
+                    <summary>Login</summary>
+                    <div>
+                        <a href="/user/login">Citizen login</a>
+                        <a href="/official/login">Official login</a>
+                        <a href="/worker/login">Worker login</a>
+                        <a href="/admin/login">Admin login</a>
+                    </div>
+                </details>
+            <% } %>
+        </nav>
+    </div>
+</header>
+<% if (title !== 'Home') { %>
+    <nav class="wrap trail" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <% if (typeof parentPage !== 'undefined') { %>
+            <a href="<%= parentPage[1] %>"><%= parentPage[0] %></a>
+        <% } %>
+        <span aria-current="page"><%= title %></span>
+    </nav>
+<% } %>
