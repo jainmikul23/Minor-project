@@ -646,7 +646,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
 
             complaintsHTML += `
                         <div class="complaint-item" id="track-card-${complaint.complaint_id}" data-id="${complaint.complaint_id}" data-status="${rawStatus}"
-                            style="padding: 1.25rem; background: #ffffff; border: 1.5px solid ${isFocused ? '#3b82f6' : '#e2e8f0'}; border-left: 6px solid ${statusColor};  margin-bottom: 1rem;">
+                            style="padding: 1.25rem; background: var(--paper); border: 1.5px solid ${isFocused ? 'var(--link)' : 'var(--line)'}; border-left: 6px solid ${statusColor};  margin-bottom: 1rem;">
                             <!-- Header with Category, ID, Priority Badge & Status -->
                             <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 8px;">
                                 <div class="request-info" style="flex: 1 1 260px;">
@@ -1629,10 +1629,6 @@ async function submitAppointmentBooking(event) {
 // REMOVED: openService(serviceName) function is gone.
 
 // These are the accessibility functions, they will work fine here
-function toggleHighContrast() {
-    document.getElementById('contrast').click();
-}
-
 function increaseTextSize() {
     document.querySelector('[data-size-step="1"]').click();
 }

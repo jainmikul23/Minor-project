@@ -25,6 +25,20 @@
     --out: cubic-bezier(0.4, 0, 1, 1);
     --exit: calc(var(--panel-time) * .7);
     --navy: #10365c;
+    --mast: #10365c;
+    --action: #10365c;
+    --action-text: white;
+    --action-hover: #214e7c;
+    --field: white;
+    --outline: #8295a7;
+    --tint: #e6eff9;
+    --hover: #f5faff;
+    --sky: #e8f3fa;
+    --ok-bg: #e4f4eb;
+    --error: #952820;
+    --error-bg: #fcebea;
+    --pending: #754100;
+    --pending-bg: #fff0d6;
     --ink: #112d49;
     --muted: #465c71;
     --line: #ccd7e2;
@@ -69,7 +83,7 @@ body.portal {
 .wrap { width: min(1200px, 100% - 2 * var(--edge)); margin-inline: auto }
 .startup {
     position: fixed; inset: 0; z-index: 999999;
-    background: white; color: #10365c; padding: 0 max(20px, 50% - 13rem);
+    background: var(--paper); color: var(--navy); padding: 0 max(20px, 50% - 13rem);
     display: grid; align-content: center; justify-items: center; gap: 18px;
     text-align: center; font-weight: 700; pointer-events: none;
     opacity: 0; visibility: hidden; transition: opacity var(--exit) var(--out), visibility 0s var(--exit);
@@ -84,14 +98,21 @@ details[open] > div, #navigation.expanded { animation: enter var(--panel-time) v
 .access-bar .wrap, .mast .wrap, .site-end .wrap, .site-end nav, #navigation {
     display: flex; align-items: center; flex-wrap: wrap;
 }
-.access-bar .wrap { justify-content: end }
+.access-bar .wrap { justify-content: end; padding-block: 4px }
 .access-bar a { margin-right: auto; color: inherit }
 .access-bar button { min-width: 48px; padding: 0; font-weight: 600 }
 .access-bar button:hover { text-decoration: underline }
-#contrast { gap: 8px; padding-inline: 4px }
-#contrast::before { content: ""; border: 1px solid; border-left-width: 8px; width: 16px; height: 16px; border-radius: 50% }
+#theme {
+    width: 156px; font-size: 16px; font-weight: 600; margin-left: 10px;
+    background-color: var(--paper); border: 1px solid var(--outline); color: var(--ink);
+}
+@media (max-width: 540px) {
+    #theme { width: 136px; margin-left: 0; padding-inline: 4px; }
+    .access-bar #skip { flex: 1; min-width: 66px; justify-content: start; line-height: 1.25 }
+    .access-bar .wrap { width: calc(100% - 12px) }
+}
 .size-label { display: none }
-.mast, .site-end { background: var(--navy); color: white }
+.mast, .site-end { background: var(--mast); color: white }
 .mast { border-bottom: 3px solid var(--accent); position: relative; z-index: 40 }
 .mast .wrap, .site-end .wrap { justify-content: space-between; gap: 8px; padding-block: 14px }
 .mast a, .site-end a, .bottom-bar a { color: inherit; text-decoration: none }
@@ -104,7 +125,7 @@ details[open] > div, #navigation.expanded { animation: enter var(--panel-time) v
 #navigation a { flex: 1 0 auto; overflow-wrap: normal; padding-inline: 5px }
 #navigation a:hover, #navigation [aria-current], .site-end a:hover { text-decoration: underline 2px var(--accent); text-underline-offset: 7px }
 .login-menu { width: 100%; position: relative }
-.login-menu summary { background: white; border-radius: var(--control-radius); color: var(--navy); gap: 14px; width: 100%; padding: 0 20px; font-weight: 650; list-style: none }
+.login-menu summary { background: var(--paper); border-radius: var(--control-radius); color: var(--navy); border: 1px solid var(--outline); gap: 14px; width: 100%; padding: 0 20px; font-weight: 650; list-style: none }
 .login-menu summary::-webkit-details-marker { display: none }
 .login-menu summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg) }
 .login-menu[open] summary::after { transform: rotate(225deg) }
@@ -125,28 +146,26 @@ details[open] > div, #navigation.expanded { animation: enter var(--panel-time) v
 }
 .portal:has(:is(input,textarea,select):focus) .bottom-bar { display: none }
 .portal :is(.primary,.secondary,.btn-3d-primary,.btn-submit) {
-    text-decoration: none; font-weight: 650; color: white; background: var(--navy);
-    border-radius: var(--control-radius); padding: 10px 20px; border: 1px solid var(--navy); text-align: center;
+    text-decoration: none; font-weight: 650; color: var(--action-text); background: var(--action);
+    border-radius: var(--control-radius); padding: 10px 20px; border: 1px solid var(--action); text-align: center;
 }
 .portal .bottom-bar .primary { padding-inline: 6px }
-.portal .secondary { color: var(--navy); background: white }
-.portal :is(.primary,.secondary,.btn-3d-primary,.btn-submit):hover { background: #214e7c; color: white }
+.portal .secondary { color: var(--navy); background: var(--paper) }
+.portal :is(.primary,.secondary,.btn-3d-primary,.btn-submit):hover { background: var(--action-hover); color: var(--action-text) }
 .portal :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=range]),textarea,select) {
     font: inherit; font-size: max(16px,1rem) !important; color: var(--ink);
     border-radius: var(--control-radius); padding: 10px 12px; min-height: 48px;
-    border: 1px solid #8295a7; background: white; width: 100%; min-width: 0;
+    border: 1px solid var(--outline); background: var(--field); width: 100%; min-width: 0;
 }
 .portal label { display: block; font-weight: 600; margin-bottom: 6px }
 .portal .form-group { min-width: 0; margin: 0 0 18px }
 .portal i[class*="fa"] { display: none !important }
 @media (max-width: 400px) {
     .access-bar .wrap { width: calc(100% - 10px); font-size: .75rem }
-    #contrast::before { display: none }
 }
 @media (min-width: 680px) {
     :root { --edge: 5vw }
     .size-label { display: block; margin-right: 6px }
-    #contrast { margin-left: 12px; padding-left: 24px; border-left: 1px solid var(--line) }
     .identity { font-size: 1.45rem; gap: 14px }
     .identity img { width: 246px }
 }
@@ -161,14 +180,59 @@ details[open] > div, #navigation.expanded { animation: enter var(--panel-time) v
     .login-menu div { position: absolute; top: calc(100% + 8px); right: 0; min-width: 12rem }
     .mast .wrap { padding-block: 19px }
 }
-html.contrast { --line: #fff; --paper: #000; --navy: #000; --canvas: #000; --ink: #fff; --muted: #fff; --link: #ff0 }
-html.contrast body.portal, html.contrast body.portal *:not(svg *, .modal-overlay, .admin-modal-backdrop, .worker-modal-backdrop) {
-    color: white !important; background-color: black !important; border-color: white !important;
+/* Use the same semantic colours for the public pages and each signed-in role. */
+html.dark, html.contrast {
+    color-scheme: dark;
+    --canvas: #0c1726;
+    --paper: #16263a;
+    --field: #101e30;
+    --sky: #132c46;
+    --mast: #102a46;
+    --ink: #e5eff9;
+    --navy: #f2f7ff;
+    --muted: #b7c9dd;
+    --link: #92ccff;
+    --line: #354e67;
+    --outline: #6986a3;
+    --action: #a3d1ff;
+    --action-text: #0b2440;
+    --action-hover: #c6e4ff;
+    --tint: #223f5b;
+    --hover: #1c354e;
+    --resolved: #85e3b4;
+    --ok-bg: #113f35;
+    --error: #ffb4ab;
+    --error-bg: #542b34;
+    --pending: #ffcf83;
+    --pending-bg: #47351d;
 }
-html.contrast body.portal :is(a,button,summary) { color: yellow !important; text-decoration: underline }
-html.contrast body.portal :is(button,input,textarea,select,summary) { border: 1px solid white !important }
-html.contrast body.portal :focus-visible { outline-color: yellow !important }
-html.contrast .portal ::placeholder { color: #ddd }
+html.contrast {
+    --canvas: #000;
+    --paper: #090f16;
+    --field: #000;
+    --sky: #091624;
+    --mast: #000;
+    --navy: #fff;
+    --ink: #fff;
+    --muted: #f5f8fc;
+    --line: #bacad9;
+    --outline: #fff;
+    --link: #ffe38e;
+    --action: #ffdf87;
+    --action-hover: #fff1c8;
+    --action-text: #000;
+}
+html.contrast .portal a { text-decoration: underline }
+html:is(.dark,.contrast) .portal :focus-visible { outline-color: #ffbd6d !important; box-shadow: 0 0 0 2px #091624 !important }
+html:is(.dark,.contrast) .portal ::placeholder { color: var(--muted); opacity: 1 }
+html:is(.dark,.contrast) .startup img { background: white; border-radius: 50%; padding: 5px }
+html:is(.dark,.contrast) .portal :is(input,textarea,select):not([type=checkbox],[type=radio]) {
+    color: var(--ink) !important; background-color: var(--field) !important; border-color: var(--outline) !important;
+}
+html:is(.dark,.contrast) .portal :is(.phone-error,.pincode-error,.email-error,.strength-text,#otp-error-msg) { color: var(--error) !important }
+html:is(.dark,.contrast) .portal :is(.pincode-loading,.auth-form label) { color: var(--ink) !important }
+html:is(.dark,.contrast) .portal .strength-bar { background-color: var(--accent) !important }
+html:is(.dark,.contrast) .portal .btn-3d-primary { background: var(--action) !important; color: var(--action-text) !important }
 
 /* Native navigation keeps back/forward history and scroll restoration. */
 @view-transition { navigation: auto }

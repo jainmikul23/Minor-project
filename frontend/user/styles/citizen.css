@@ -47,26 +47,26 @@
 .dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box,.worker-modal-box,.ai-chat-widget,.profile-menu-dropdown,[id=duplicateModal],.notifications-panel) button,
 .dashboard .btn-work-action, .dashboard .rail-nav-item {
     font: 600 .925rem/1.4 "Noto Sans", sans-serif !important;
-    border: 1px solid var(--navy) !important; background: var(--navy) !important;
-    color: white !important; padding: 10px 14px !important; min-height: 48px !important;
+    border: 1px solid var(--action) !important; background: var(--action) !important;
+    color: var(--action-text) !important; padding: 10px 14px !important; min-height: 48px !important;
     height: auto !important; border-radius: var(--control-radius) !important;
     transition: opacity var(--small) var(--in), transform var(--small) var(--in);
 }
 .dashboard button span, .dashboard button strong, .dashboard button small { color: inherit !important }
 .dashboard button:hover { opacity: .88 }
-.dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box,.worker-modal-box) :is(.btn-action-danger,.btn-work-danger) { background: #902725 !important }
+.dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box,.worker-modal-box) :is(.btn-action-danger,.btn-work-danger) { background: #902725 !important; color: white !important }
 .dashboard :is(.left-rail,.modal,.tracking-modal-card,.admin-modal-box,.worker-modal-box) :is(.action-btn,.action-button-item,.rail-nav-item,.preset-chip,.close-btn,.modal-close-btn,.filter-btn,.btn-action-secondary,.btn-work-secondary) {
-    background: white !important; color: var(--navy) !important; border-color: #a8b9c9 !important;
+    background: var(--paper) !important; color: var(--navy) !important; border-color: var(--outline) !important;
 }
 .dashboard .left-rail :is(.action-btn.active,.rail-nav-item.active), .citizen-dashboard .left-rail .action-btn:first-child,
-.dashboard .tracking-modal-card button.filter-btn.active { background: var(--navy) !important; color: white !important }
+.dashboard .tracking-modal-card button.filter-btn.active { background: var(--action) !important; color: var(--action-text) !important }
 .left-rail, .quick-actions, .action-buttons, .rail-nav-menu, .action-buttons-list, .voice-assistant,
 .personalized-cards, .stats-grid-compact, #quick-stats-content { display: grid; gap: 10px }
 .left-rail { gap: 18px }
 .action-buttons, .rail-nav-menu, .action-buttons-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
 .dashboard .left-rail :is(.action-btn,.rail-nav-item,.action-button-item) { padding-inline: 8px !important; text-decoration: none; text-align: center }
 .dashboard :is(.smart-card,.admin-card,.task-card,.voice-assistant,.complaint-card,.content-card,.official-profile-card,.banner-header) {
-    padding: var(--panel-space); background: white !important; border: 1px solid var(--line); border-radius: var(--panel-radius);
+    padding: var(--panel-space); background: var(--paper) !important; border: 1px solid var(--line); border-radius: var(--panel-radius);
 }
 .dashboard .tab-panel { display: none }
 .dashboard .tab-panel.active { display: block; animation: enter var(--panel-time) var(--in) }
@@ -74,7 +74,7 @@
 .kpi-num, .dashboard #quick-stats-content .stat-item > span { font-size: 1.6rem; font-weight: 700; color: var(--navy) !important }
 .kpi-sub, .timing, .request-info small { font-size: .875rem; color: var(--muted) }
 .kpi-header, .quick-actions-title, .voice-badge { font-weight: 650 }
-.filter-bar { background: white; padding: 14px; border: 1px solid var(--line); margin-bottom: 16px }
+.filter-bar { background: var(--paper); padding: 14px; border: 1px solid var(--line); margin-bottom: 16px }
 .filter-bar > :is(input,select,div) { flex: 1 1 180px }
 .filter-bar > button { flex: 1 0 auto }
 .dashboard .filter-bar .filter-select { width: auto }
@@ -86,17 +86,17 @@
 }
 .dashboard :is(.status,.status-pill,.priority-score-badge,.priority-badge-pill,.sla-pill,.count-pill,.worker-badge-green) {
     display: inline-block; padding: 4px 8px; border-radius: var(--badge-radius); font-size: .875rem; font-weight: 650;
-    background: #e6eff9; color: var(--navy);
+    background: var(--tint); color: var(--navy);
 }
 .dashboard :is(.main-container,.tracking-modal-card,.admin-modal-box) :is(.status.resolved,.status-pill-resolved,#resolved-complaints,#statResolved,#statResolvedNum) {
-    background: #e4f4eb !important; color: var(--resolved) !important;
+    background: var(--ok-bg) !important; color: var(--resolved) !important;
 }
-.dashboard :is(.main-container,.tracking-modal-card) :is(.status.rejected,.status-pill-rejected,.pill-p-critical,.priority-high) { color: #952820 !important; background: #fcebea !important }
-.status.pending,.status-pill-reported { color: #754100; background: #fff0d6 }
-.dashboard .admin-table { width: 100%; border-collapse: collapse; background: white; font-size: .9rem }
+.dashboard :is(.main-container,.tracking-modal-card) :is(.status.rejected,.status-pill-rejected,.pill-p-critical,.priority-high) { color: var(--error) !important; background: var(--error-bg) !important }
+.status.pending,.status-pill-reported { color: var(--pending); background: var(--pending-bg) }
+.dashboard .admin-table { width: 100%; border-collapse: collapse; background: var(--paper); font-size: .9rem }
 .admin-table :is(th,td) { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--line) }
-.admin-table th { font-weight: 650; background: #e8eff6 }
-.admin-table tr:hover td { background: #f6f9fc }
+.admin-table th { font-weight: 650; background: var(--tint) }
+.admin-table tr:hover td { background: var(--hover) }
 .dashboard .admin-table td button { margin: 2px }
 .dashboard .admin-table td[colspan]:has(.fa-spinner)::after, .dashboard #ai-loading-indicator::after {
     content: ""; display: block; background: var(--line); border-radius: 3px; margin: 8px auto; height: 8px; width: 65%;
@@ -124,7 +124,7 @@
 .ai-chat-widget, .profile-menu-dropdown, .notifications-panel {
     display: none; position: fixed; inset: auto var(--edge) calc(80px + env(safe-area-inset-bottom)) auto;
     width: min(400px,100% - 2 * var(--edge)); max-height: calc(100dvh - 110px);
-    background: white; border: 1px solid #64819c; border-radius: var(--panel-radius); padding: 16px;
+    background: var(--paper); border: 1px solid #64819c; border-radius: var(--panel-radius); padding: 16px;
     z-index: 900; overflow: auto; animation: enter var(--panel-time) var(--in);
 }
 .ai-chat-widget { flex-direction: column; height: min(600px,80dvh) }
@@ -133,12 +133,12 @@
 .ai-chat-header, .panel-header { border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px }
 .ai-chat-messages { flex: 1; overflow: auto }
 .ai-chat-message { padding: 10px; margin-bottom: 10px; background: var(--canvas) }
-.ai-chat-message.user-message { background: #e6eff9; text-align: right }
+.ai-chat-message.user-message { background: var(--tint); text-align: right }
 .ai-chat-title > div > div:nth-child(2), .ai-chat-avatar,.ai-avatar-badge { display: none !important }
 .profile-menu-dropdown,.notifications-panel { top: 12px; bottom: auto }
 .profile-menu-dropdown.active,.notifications-panel.active { display: grid }
 .profile-menu-dropdown a { justify-content: start; border-bottom: 1px solid var(--line) }
-.notification { position: fixed; z-index: 110000; top: 12px; right: 12px; max-width: min(360px,94vw); padding: 14px; color: white; background: var(--navy); border-radius: var(--control-radius) }
+.notification { position: fixed; z-index: 110000; top: 12px; right: 12px; max-width: min(360px,94vw); padding: 14px; color: white; background: #164777; border-radius: var(--control-radius) }
 .notification.error { background: #942525 }
 .notification.success { background: var(--resolved) }
 
@@ -150,12 +150,12 @@
 .admin-modal-backdrop.open, .worker-modal-backdrop.open, .official-dashboard .admin-modal-backdrop,
 #tracking-modal-overlay { display: flex }
 .modal, .admin-modal-box, .worker-modal-box, .tracking-modal-card, [id=duplicateModal] > div {
-    background: white !important; border: 1px solid var(--line); border-radius: var(--dialog-radius) !important;
+    background: var(--paper) !important; border: 1px solid var(--line); border-radius: var(--dialog-radius) !important;
     max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
     overflow-y: auto; overscroll-behavior: contain; width: 100%; max-width: 760px;
     padding: var(--panel-space) !important;
 }
-.dashboard [id=duplicateModal] > div { background: white !important }
+.dashboard [id=duplicateModal] > div { background: var(--paper) !important }
 .worker-modal-box { max-width: 560px }
 .admin-modal-box { padding: 0 !important }
 .admin-modal-box:not(:has(> .modal-header)),.modal-header,.modal-body,.modal-footer { padding: var(--panel-space) !important }
@@ -184,12 +184,12 @@
 }
 .timeline li { position: relative; padding-left: 28px; line-height: 24px; animation: enter var(--panel-time) var(--in) }
 .timeline li:not(:last-child) { padding-bottom: 12px }
-.timeline li::before { content: ""; position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #75899e; background: white; z-index: 1 }
+.timeline li::before { content: ""; position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #75899e; background: var(--paper); z-index: 1 }
 .timeline li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 18px; height: calc(100% - 12px); width: 2px; background: var(--line) }
 .timeline .reached { font-weight: 650; color: var(--navy) }
 .timeline .reached::before { background: currentColor; border-color: currentColor }
 .timeline .resolved.reached,.timeline .closed { color: var(--resolved) }
-.timeline .rejected { color: #a02f25 }
+.timeline .rejected { color: var(--error) }
 .timeline [aria-current]::before { outline: 2px solid currentColor; outline-offset: 2px }
 .timing { margin-bottom: 12px }
 @media (max-width: 959px) {
@@ -229,15 +229,15 @@
 .dashboard .left-rail .voice-assistant { padding: 12px 0 0; border: none; border-top: 1px solid var(--line); border-radius: 0 }
 .dashboard .left-rail .voice-controls button { min-width: 48px !important; flex: 1 0 auto; padding-inline: 5px !important }
 .dashboard .main-container .left-rail .action-btn, .dashboard .main-container .left-rail .action-button-item {
-    border: 1px solid var(--line) !important; background: white !important; color: var(--navy) !important;
+    border: 1px solid var(--line) !important; background: var(--paper) !important; color: var(--navy) !important;
 }
 .dashboard .main-container .left-rail .action-btn.active,
 .citizen-dashboard .main-container .left-rail .action-btn:first-child {
-    background: var(--navy) !important; color: white !important;
+    background: var(--action) !important; color: var(--action-text) !important;
 }
 .dashboard .left-rail .action-btn span, .dashboard .left-rail .btn-text-content { color: inherit !important }
 .dashboard .main-container .admin-card, .dashboard .main-container .task-card { border-radius: var(--panel-radius) !important }
-.dashboard .main-container .admin-card { background: white !important }
+.dashboard .main-container .admin-card { background: var(--paper) !important }
 .dashboard .main-container :is(.admin-card,.complaint-card,.task-card,.smart-card) { margin-bottom: 0 }
 .dashboard .main-container :is(.task-card,.admin-card) + :is(.task-card,.admin-card):not(.stats-grid-compact > *) { margin-top: 16px }
 .dashboard .main-container .tab-panel > .admin-card:first-child { margin-bottom: 18px }
@@ -250,7 +250,7 @@
 .admin-table thead tr:first-child th:first-child { border-top-left-radius: var(--panel-radius) !important }
 .admin-table thead tr:first-child th:last-child { border-top-right-radius: var(--panel-radius) !important }
 @container table-space (max-width: 810px) {
-    .admin-table tbody tr { overflow: visible; margin: 6px 4px 16px; padding: 6px; background: white }
+    .admin-table tbody tr { overflow: visible; margin: 6px 4px 16px; padding: 6px; background: var(--paper) }
     .admin-table td[data-heading] { max-width: none !important; display: grid; grid-template-columns: minmax(90px,35%) minmax(0,1fr); align-items: start; gap: 6px }
     .admin-table td[data-heading]::before { grid-row: 1; margin: 0 }
     .admin-table td[data-heading] > * { grid-column: 2 }
@@ -311,7 +311,7 @@
 .dashboard input[type=checkbox] { font-size: 16px; flex: none }
 .dashboard .modal, .dashboard .admin-modal-box, .dashboard .tracking-modal-card, .dashboard .worker-modal-box { border-radius: var(--dialog-radius) !important }
 .dashboard .user-loading, .dashboard .loading-row { min-height: 120px; padding-block: 12px }
-.loading-row::before,.user-loading::before { content: ""; display: block; width: 80%; height: 12px; margin-bottom: 16px; border-radius: var(--badge-radius); background: #d6e3ed; animation: skeleton var(--page-time) var(--in) infinite alternate }
+.loading-row::before,.user-loading::before { content: ""; display: block; width: 80%; height: 12px; margin-bottom: 16px; border-radius: var(--badge-radius); background: var(--line); animation: skeleton var(--page-time) var(--in) infinite alternate }
 .dashboard .modal-body { min-height: 0 }
 @media (max-width: 699px) {
     .dashboard :is(.modal-overlay,.admin-modal-backdrop,.worker-modal-backdrop) { align-items: flex-end; padding: 0 }
@@ -339,7 +339,7 @@ body.dashboard:has(.modal[style*="display: block"], #tracking-modal-overlay, .wo
     #workspace-menu {
         display: flex; justify-content: space-between; text-align: left;
         gap: 12px; padding: 10px 16px !important; color: var(--navy) !important;
-        background: var(--paper) !important; border: 1px solid #a8b9c9 !important;
+        background: var(--paper) !important; border: 1px solid var(--outline) !important;
     }
     #workspace-menu::after {
         content: ""; flex: none; width: 10px; height: 10px; margin-right: 4px;
@@ -358,7 +358,7 @@ body.dashboard:has(.modal[style*="display: block"], #tracking-modal-overlay, .wo
 .dashboard .modal :is(#btnSubmitOtpVerification, #btnSubmitReopen) { flex: 2 1 180px !important }
 .dashboard .modal button[onclick^="close"]:not(.close-btn) {
     flex: 1 1 86px !important; color: var(--navy) !important;
-    background: white !important; border-color: #a8b9c9 !important;
+    background: var(--paper) !important; border-color: var(--outline) !important;
 }
 @container table-space (min-width: 811px) {
     .dashboard .admin-table :is(th,td) { padding-inline: 5px; font-size: .8125rem !important }
@@ -371,3 +371,20 @@ body.dashboard:has(.modal[style*="display: block"], #tracking-modal-overlay, .wo
 }
 .dashboard .ai-chat-send { flex: none; overflow-wrap: normal }
 .dashboard .ai-chat-input-container input { flex: 1 1 0; min-width: 0 }
+
+/* Older dynamic templates still supply inline colours. Keep those inside the active palette. */
+html:is(.dark,.contrast) .dashboard :is(.main-container,.modal,.tracking-modal-card,.worker-modal-box,.admin-modal-box,#duplicateModal) :is(div,span,label,p,section,small,td,strong,code)[style]:not(.complaint-item) {
+    border-color: var(--line) !important;
+}
+html:is(.dark,.contrast) .dashboard :is(.main-container,.modal,.tracking-modal-card,.worker-modal-box,.admin-modal-box,#duplicateModal) :is(button,a.btn-work-action) :is(span,small,strong) {
+    color: inherit !important;
+}
+html:is(.dark,.contrast) .dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box) :is(.status,.status-pill,.priority-score-badge,.count-pill,.priority-badge-pill,.sla-pill) { background: var(--tint) !important; color: var(--ink) !important }
+html:is(.dark,.contrast) .dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box) :is(.status.resolved,.status-pill-resolved,.worker-badge-green,#statResolvedNum,#resolved-complaints) { color: var(--resolved) !important; background: var(--ok-bg) !important }
+html:is(.dark,.contrast) .dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box) :is(.status.rejected,.status-pill-rejected,.priority-high) { color: var(--error) !important; background: var(--error-bg) !important }
+html:is(.dark,.contrast) .dashboard :is(.main-container,.modal,.tracking-modal-card,.admin-modal-box) :is(.status.pending,.status-pill-reported) { background: var(--pending-bg) !important; color: var(--pending) !important }
+html:is(.dark,.contrast) .dashboard :is(.admin-modal-box,.worker-modal-box,.tracking-modal-card,.modal,#duplicateModal > div) { background: var(--paper) !important }
+html:is(.dark,.contrast) .dashboard .modal-overlay, html:is(.dark,.contrast) .dashboard :is(.admin-modal-backdrop,.worker-modal-backdrop) { background: rgb(1 8 18 / 78%) }
+
+.dashboard .stats-grid-compact .kpi-num { width: fit-content }
+.dashboard .stats-grid-compact :is(#statResolvedNum,#statResolved) { padding-inline: 8px }

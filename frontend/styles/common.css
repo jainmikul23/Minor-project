@@ -1,5 +1,5 @@
 .auth-container {
-    background: white;
+    background: var(--paper);
     border: 1px solid var(--line);
     border-top: 3px solid var(--navy);
     border-radius: var(--panel-radius);
@@ -19,9 +19,9 @@
 .auth .input-3d-wrapper:has(button) input { padding-right: 5rem }
 .password-toggle-btn { position: absolute; right: 2px; font-weight: 600; font-size: .9rem; color: var(--link) }
 .auth .btn-3d-primary { width: 100% }
-#apple-alert { align-items: center; gap: 8px; padding: 8px 12px; border-left: 3px solid; color: #95291f; background: #fff3ee; margin-bottom: 16px }
+#apple-alert { align-items: center; gap: 8px; padding: 8px 12px; border-left: 3px solid; color: var(--error); background: var(--error-bg); margin-bottom: 16px }
 #apple-alert button { flex: none; margin-left: auto; text-decoration: underline }
-#apple-alert.success, .requirement.met { color: var(--resolved); background: #edf8f2 }
+#apple-alert.success, .requirement.met { color: var(--resolved); background: var(--ok-bg) }
 .password-requirements { display: none; font-size: .9rem; margin-top: 10px }
 .password-requirements.show { display: block }
 .requirement-icon { display: none }

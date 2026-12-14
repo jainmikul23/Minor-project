@@ -10,10 +10,18 @@
         const move = window.navigation?.activation;
         document.documentElement.classList.toggle('back', move?.navigationType === 'traverse' && move.from?.index > move.entry?.index);
     });
+    (() => {
+        const root = document.documentElement;
+        let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+            theme = localStorage.getItem('civic-theme') ||
+                (localStorage.getItem('civic-contrast') === 'true' ? 'contrast' : theme);
+        } catch {}
+        if (theme === 'contrast' || theme === 'dark') root.classList.add(theme);
+    })();
     try {
         const root = document.documentElement;
         root.dataset.size = localStorage.getItem('civic-size') || '0';
-        root.classList.toggle('contrast', localStorage.getItem('civic-contrast') === 'true');
         if (!sessionStorage.getItem('civic-ready')) root.classList.add('starting');
     } catch {}
 </script>

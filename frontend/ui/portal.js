@@ -75,13 +75,30 @@
     document.addEventListener('submit', preventRepeat, true);
     document.addEventListener('click', preventRepeat, true);
 
+    const theme = document.querySelector('#theme');
     const contrast = document.querySelector('#contrast');
-    contrast.setAttribute('aria-pressed', root.classList.contains('contrast'));
-    contrast.onclick = () => {
-        const enabled = root.classList.toggle('contrast');
-        contrast.setAttribute('aria-pressed', enabled);
-        try { localStorage.setItem('civic-contrast', enabled); } catch {}
-    };
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    let previous = system.matches ? 'dark' : 'light';
+    function displayTheme(mode, save = false) {
+        root.classList.toggle('contrast', mode === 'contrast');
+        root.classList.toggle('dark', mode === 'dark');
+        theme.value = mode;
+        if (mode !== 'contrast') previous = mode;
+        contrast?.setAttribute('aria-pressed', mode === 'contrast');
+        document.querySelector('meta[name="theme-color"]').content = style.getPropertyValue('--mast').trim();
+        if (save) {
+            try { localStorage.setItem('civic-theme', mode); } catch {}
+        }
+    }
+    displayTheme(root.classList.contains('contrast') ? 'contrast' : root.classList.contains('dark') ? 'dark' : 'light');
+    theme.onchange = () => displayTheme(theme.value, true);
+    if (contrast) contrast.onclick = () => displayTheme(theme.value === 'contrast' ? previous : 'contrast', true);
+    window.addEventListener('storage', event => {
+        if (event.key === 'civic-theme' && ['dark', 'light', 'contrast'].includes(event.newValue)) {
+            displayTheme(event.newValue);
+        }
+    });
+
     for (const control of document.querySelectorAll('[data-size-step]')) {
         control.onclick = () => {
             const step = Number(control.dataset.sizeStep);
