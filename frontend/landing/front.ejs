@@ -9,11 +9,32 @@
                 <a class="primary" data-task="report" href="/user/login">Report Issue</a>
                 <a class="secondary" data-task="track" href="/user/login">Track Complaint</a>
             </div>
+            <div class="reveal-links">
+                <span>Scroll to follow the repair</span>
+                <a href="#userSelection">Skip to portals</a>
+            </div>
         </div>
-        <img src="/landing/indore.svg" alt="" width="660" height="320">
+        <figure class="repair">
+            <div class="repair-scene">
+                <img src="/landing/repair.webp" width="840" height="600" fetchpriority="high"
+                     alt="A pothole at a busy intersection in Indore">
+                <video muted playsinline preload="none" width="1008" height="720" aria-hidden="true"></video>
+            </div>
+            <figcaption>
+                <span class="repair-stages">
+                    <span class="current">Pothole spotted</span>
+                    <span>Location marked</span>
+                    <span>Repair in progress</span>
+                    <span>Road repaired</span>
+                </span>
+                <span class="repair-track" aria-hidden="true"></span>
+                <span class="repair-count" aria-hidden="true">01 / 04</span>
+            </figcaption>
+        </figure>
     </div>
 </section>
-<section class="block wrap" id="userSelection">
+<script defer src="/landing/repair.js"></script>
+<section class="block wrap" id="userSelection" tabindex="-1">
     <h2>Portal access</h2>
     <div class="roles">
         <% for (const [id, name, text, url] of [
