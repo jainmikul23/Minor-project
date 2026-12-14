@@ -59,6 +59,22 @@
         hint.href = '/styles/common.css';
         document.head.appendChild(hint);
     }
+    // Ignore a second tap on the same submission, including keyboard submits.
+    const lastRequest = new WeakMap();
+    function preventRepeat(event) {
+        const control = event.type === 'submit' ? event.target : event.target.closest('button[onclick]');
+        if (!control || (event.type === 'click' && !/^(submit|confirm|delete|save|assignWorker|update.*Appointment|completeTask)/.test(control.getAttribute('onclick')))) return;
+        const time = performance.now();
+        if (time - lastRequest.get(control) < 400) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        } else {
+            lastRequest.set(control, time);
+        }
+    }
+    document.addEventListener('submit', preventRepeat, true);
+    document.addEventListener('click', preventRepeat, true);
+
     const contrast = document.querySelector('#contrast');
     contrast.setAttribute('aria-pressed', root.classList.contains('contrast'));
     contrast.onclick = () => {

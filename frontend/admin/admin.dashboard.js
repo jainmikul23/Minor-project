@@ -195,8 +195,8 @@ async function loadComplaints() {
                 const citizenName = `${escapeHtml(c.user_first_name || '')} ${escapeHtml(c.user_last_name || '')}`.trim() || 'Anonymous';
                 const workerName = c.worker_first_name ? `${escapeHtml(c.worker_first_name)} ${escapeHtml(c.worker_last_name || '')}` : '<span style="color:#94a3b8;">Unassigned</span>';
 
-                const pScore = (c.priority_score !== undefined && c.priority_score !== null) ? Number(c.priority_score).toFixed(0) : '50';
-                const sev = c.severity || 'Medium';
+                const pScore = (c.priority_score !== undefined && c.priority_score !== null) ? Number(c.priority_score).toFixed(0) : '—';
+                const sev = c.severity || 'Unspecified';
                 let pBadgeClass = 'pill-p-med';
                 if (pScore >= 75) pBadgeClass = 'pill-p-critical';
                 else if (pScore >= 55) pBadgeClass = 'pill-p-high';
@@ -226,7 +226,7 @@ async function loadComplaints() {
                             <span class="priority-score-badge ${pBadgeClass}">
                                 <i class="fas fa-fire"></i> ${pScore} (${sev})
                             </span>
-                            ${c.duplicates_count ? `<div style="font-size: 10.5px; color: #6366f1; margin-top: 2px;"><i class="fas fa-copy"></i> ${c.duplicates_count} similar</div>` : ''}
+                            ${c.duplicates_count ? `<div style="font-size: 10.5px; color: #10365c; margin-top: 2px;"><i class="fas fa-copy"></i> ${c.duplicates_count} similar</div>` : ''}
                         </td>
                         <td>
                             <div style="font-weight: 600;">${citizenName}</div>
@@ -234,7 +234,7 @@ async function loadComplaints() {
                         </td>
                         <td style="font-size: 12px; max-width: 140px;">
                             ${escapeHtml(c.City || 'Indore')}, ${escapeHtml(c.Pincode || '')}
-                            <div style="font-size: 10.5px; color: var(--gray);">Ward ${escapeHtml(c.ward_no || '14')}</div>
+                            <div style="font-size: 10.5px; color: var(--gray);">Ward ${escapeHtml(c.ward_no ?? '—')}</div>
                         </td>
                         <td>
                             <span class="status-pill status-pill-${c.status}">${c.status}</span>
@@ -308,7 +308,7 @@ function inspectComplaint(id) {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; font-size: 12.5px;">
                 <div>
                     <span style="color: #64748b; font-size: 11px; display: block;">Priority Score:</span>
-                    <strong style="color: #1e293b; font-size: 14px;">${complaint.priority_score || 50} / 100</strong> (${escapeHtml(complaint.severity || 'Medium')})
+                    <strong style="color: #1e293b; font-size: 14px;">${complaint.priority_score ?? '—'} / 100</strong> (${escapeHtml(complaint.severity || 'Unspecified')})
                 </div>
                 <div>
                     <span style="color: #64748b; font-size: 11px; display: block;">SLA Target:</span>
@@ -316,7 +316,7 @@ function inspectComplaint(id) {
                 </div>
                 <div>
                     <span style="color: #64748b; font-size: 11px; display: block;">Similar Reports (D_i):</span>
-                    <strong style="color: #6366f1;">${complaint.duplicates_count || 0} duplicates</strong>
+                    <strong style="color: #10365c;">${complaint.duplicates_count || 0} duplicates</strong>
                 </div>
                 <div>
                     <span style="color: #64748b; font-size: 11px; display: block;">Sensitive Zone (Z_i):</span>

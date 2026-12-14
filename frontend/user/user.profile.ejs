@@ -39,7 +39,8 @@
 
 
     <div class="wrap main-container" id="content" tabindex="-1">
-        <aside class="left-rail">
+        <button type="button" id="workspace-menu" aria-expanded="false" aria-controls="workspace-actions">Quick actions and voice assistant</button>
+        <aside class="left-rail" id="workspace-actions">
             <div class="quick-actions">
                 <h3>Quick Actions</h3>
                 <div class="action-buttons">
@@ -162,7 +163,7 @@
                                         <small style="color: #64748b;">Being worked on</small>
                                     </div>
                                 </div>
-                                <span style="font-size: 1.5rem; font-weight: 700; color: #8b5cf6;"
+                                <span style="font-size: 1.5rem; font-weight: 700; color: #10365c;"
                                     id="inprogress-complaints">0</span>
                             </div>
                             <div class="stat-item"
@@ -254,25 +255,25 @@
 
         <div style="max-height: 400px; overflow-y: auto;">
             <div style="margin-bottom: 20px;">
-                <h4 style="color: #4F46E5; margin-bottom: 10px;"><i class="fas fa-question-circle"></i> Frequently Asked
+                <h4 style="color: #10365c; margin-bottom: 10px;"><i class="fas fa-question-circle"></i> Frequently Asked
                     Questions</h4>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #10365c;">
                     <strong style="color: #1e3a8a;">Q: How do I report an issue?</strong>
                     <p style="margin-top: 5px; color: #475569;">Click the "Report Issue" button, select category and
                         department, describe your issue, optionally add a photo, and submit.</p>
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #10365c;">
                     <strong style="color: #1e3a8a;">Q: How can I track my complaints?</strong>
                     <p style="margin-top: 5px; color: #475569;">Click "Track Complaint" to view all your complaints with
                         their current status (Pending, In-Progress, or Resolved).</p>
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #10365c;">
                     <strong style="color: #1e3a8a;">Q: What do the different statuses mean?</strong>
                     <p style="margin-top: 5px; color: #475569;">
                         <strong>Reported:</strong> Your complaint has been submitted<br>
@@ -282,14 +283,14 @@
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #10365c;">
                     <strong style="color: #1e3a8a;">Q: Can I see who is working on my complaint?</strong>
                     <p style="margin-top: 5px; color: #475569;">Yes! When your complaint is "In-Progress", you'll see
                         the assigned worker's name, phone number, and assignment date in the Track Complaint modal.</p>
                 </div>
 
                 <div
-                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #4F46E5;">
+                    style="margin-bottom: 15px; padding: 15px; background: #f8fafc; border-left: 3px solid #10365c;">
                     <strong style="color: #1e3a8a;">Q: How do I use the Voice Assistant?</strong>
                     <p style="margin-top: 5px; color: #475569;">Click the microphone icon to speak or use the keyboard
                         icon to type your questions. The AI assistant can help you navigate the portal in Hindi or
@@ -298,14 +299,14 @@
             </div>
 
             <div style="margin-bottom: 20px;">
-                <h4 style="color: #4F46E5; margin-bottom: 10px;"><i class="fas fa-phone"></i> Contact Support</h4>
+                <h4 style="color: #10365c; margin-bottom: 10px;"><i class="fas fa-phone"></i> Contact Support</h4>
                 <div style="padding: 15px; background: #f0fdf4; border-left: 3px solid #10b981;">
                     <a href="/contact">Project contact form (demo)</a>
                 </div>
             </div>
 
             <div>
-                <h4 style="color: #4F46E5; margin-bottom: 10px;"><i class="fas fa-book"></i> Quick Tips</h4>
+                <h4 style="color: #10365c; margin-bottom: 10px;"><i class="fas fa-book"></i> Quick Tips</h4>
                 <ul style="list-style: none; padding: 0;">
                     <li style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
                         <i class="fas fa-check-circle" style="color: #10b981;"></i> Add photos to your complaints for
@@ -344,7 +345,7 @@
             </div>
 
             <div style="background: #f8fafc; padding: 20px; margin-bottom: 15px;">
-                <h4 style="color: #4F46E5; margin-bottom: 15px;"><i class="fas fa-info-circle"></i> Personal Information
+                <h4 style="color: #10365c; margin-bottom: 15px;"><i class="fas fa-info-circle"></i> Personal Information
                 </h4>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
@@ -368,7 +369,7 @@
             </div>
 
             <div style="background: #f8fafc; padding: 20px; margin-bottom: 15px;">
-                <h4 style="color: #4F46E5; margin-bottom: 15px;"><i class="fas fa-map-marker-alt"></i> Address</h4>
+                <h4 style="color: #10365c; margin-bottom: 15px;"><i class="fas fa-map-marker-alt"></i> Address</h4>
                 <p style="color: #1e3a8a; line-height: 1.6;" id="profile-address"><%= (typeof user !== 'undefined') ? [user.Address_Line, user.City, user.State, user.Pincode].filter(Boolean).join(', ') : 'No address provided' %></p>
             </div>
 
@@ -625,7 +626,7 @@
             <!-- Smart AI Assist Polish Button -->
             <div style="display: flex; justify-content: flex-end; margin-top: 6px; margin-bottom: 14px;">
                 <button type="button" onclick="polishWithAI()" class="ai-polish-btn" style="background: var(--navy); border: 1px solid #bfdbfe; color: #2563eb; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                    <i class="fas fa-wand-magic-sparkles" style="color: #8b5cf6;"></i> Polish description
+                    <i class="fas fa-wand-magic-sparkles" style="color: #10365c;"></i> Polish description
                 </button>
             </div>
 
@@ -637,7 +638,7 @@
                 style="width:100%; display:none; margin-bottom:10px;">
             </video>
 
-            <canvas id="capturedImage" style="display:none;"></canvas>
+            <canvas id="capturedImage" role="img" aria-label="Captured issue photo" style="display:none; width:100%; margin-bottom:10px;"></canvas>
 
             <div style="display:flex; gap:10px; margin-bottom:10px; align-items:center;">
                 <button type="button" onclick="startCamera()" id="openCamBtn">Open Camera</button>

@@ -261,8 +261,8 @@ function displayComplaints() {
 
                 // Multi-Factor Priority P(i) (Research Paper)
                 const pScore = (complaint.priority_score !== undefined && complaint.priority_score !== null)
-                    ? Number(complaint.priority_score).toFixed(0) : '50';
-                const sev = complaint.severity || 'Medium';
+                    ? Number(complaint.priority_score).toFixed(0) : '—';
+                const sev = complaint.severity || 'Unspecified';
                 let pillClass = 'pill-p-low';
                 if (pScore >= 75) {
                     pillClass = 'pill-p-critical';
@@ -312,9 +312,9 @@ function displayComplaints() {
                                 <span><i class="fas fa-calendar" style="color: #3b82f6;"></i> ${new Date(complaint.created_at).toLocaleDateString()}</span>
                                 <span><i class="fas fa-clock" style="color: #f59e0b;"></i> ${slaDueStr}</span>
                                 <span><i class="fas fa-map-marker-alt" style="color: #ef4444;"></i> ${complaint.Address_Line ? complaint.Address_Line + ', ' : ''}${complaint.City || 'Indore'}</span>
-                                ${complaint.detected_city ? `<span style="color: #4f46e5; font-weight: 600;"><i class="fas fa-location-arrow"></i> ${complaint.detected_city}</span>` : ''}
+                                ${complaint.detected_city ? `<span style="color: #10365c; font-weight: 600;"><i class="fas fa-location-arrow"></i> ${complaint.detected_city}</span>` : ''}
                                 ${complaint.worker_first_name ? `<span style="color: #059669; font-weight: 700;"><i class="fas fa-hard-hat" style="color: #10b981;"></i> ${complaint.worker_first_name} ${complaint.worker_last_name || ''}</span>` : '<span style="color: #94a3b8;"><i class="fas fa-user-clock"></i> Unassigned</span>'}
-                                ${complaint.user_first_name ? `<span><i class="fas fa-user" style="color: #6366f1;"></i> ${complaint.user_first_name} ${complaint.user_last_name || ''}</span>` : ''}
+                                ${complaint.user_first_name ? `<span><i class="fas fa-user" style="color: #10365c;"></i> ${complaint.user_first_name} ${complaint.user_last_name || ''}</span>` : ''}
                             </div>
                         </div>
                         <div class="complaint-actions">
@@ -516,7 +516,7 @@ function displayWorkers(workers, complaintId) {
                 <div style="font-weight:700; color:#1e293b;">${worker.First_name} ${worker.Last_name}</div>
                 ${worker.skills ? `<div style="font-size:0.75rem; color:#64748b;"><i class="fas fa-tools"></i> ${worker.skills}</div>` : ''}
             </td>
-            <td><i class="fas fa-phone" style="font-size:0.75rem; color:#3b82f6;"></i> ${worker.Phone}</td>
+            <td><i class="fas fa-phone" style="font-size:0.75rem; color:#3b82f6;"></i> ${worker.Phone || '—'}</td>
             <td>${statusBadge}</td>
             <td>
                 <button
@@ -656,8 +656,8 @@ window.viewTask = function(taskId) {
     modal.className = 'admin-modal-backdrop';
 
     const pScore = (complaint.priority_score !== undefined && complaint.priority_score !== null)
-        ? Number(complaint.priority_score).toFixed(0) : '50';
-    const sev = complaint.severity || 'Medium';
+        ? Number(complaint.priority_score).toFixed(0) : '—';
+    const sev = complaint.severity || 'Unspecified';
     let pillClass = 'pill-p-low';
     if (pScore >= 75) pillClass = 'pill-p-critical';
     else if (pScore >= 55) pillClass = 'pill-p-high';
@@ -712,7 +712,7 @@ window.viewTask = function(taskId) {
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; font-size: 0.88rem;">
                         <div>
                             <span style="color: #64748b; font-size: 0.75rem; display: block;">Severity Tier:</span>
-                            <strong style="color: #1e293b;">${complaint.severity || 'Medium'}</strong>
+                            <strong style="color: #1e293b;">${complaint.severity || 'Unspecified'}</strong>
                         </div>
                         <div>
                             <span style="color: #64748b; font-size: 0.75rem; display: block;">SLA Target:</span>
@@ -753,19 +753,19 @@ window.viewTask = function(taskId) {
                         </div>
                         <div style="padding: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <small style="color: #64748b; display: block;">Pincode</small>
-                            <strong style="color: #1e3a8a;">${complaint.Pincode || '452001'}</strong>
+                            <strong style="color: #1e3a8a;">${complaint.Pincode || '—'}</strong>
                         </div>
                         <div style="padding: 0.8rem; background: #f8fafc; border: 1px solid #e2e8f0; grid-column: 1 / -1;">
                             <small style="color: #64748b; display: block;">Specific Address</small>
                             <strong style="color: #1e3a8a;">${complaint.Address_Line || 'Not provided'}</strong>
                         </div>
                         ${complaint.detected_city ? `
-                        <div style="padding: 0.8rem; background: #eef2ff; grid-column: 1 / -1; border-left: 4px solid #6366f1;">
+                        <div style="padding: 0.8rem; background: #eef2ff; grid-column: 1 / -1; border-left: 4px solid #10365c;">
                             <small style="color: #4338ca; display: block; font-weight: 700;">
                                 <i class="fas fa-location-arrow"></i> System Reverse-Geocoded Location:
                             </small>
                             <strong style="color: #3730a3;">${complaint.detected_city}, ${complaint.detected_state}</strong>
-                            <div style="font-size: 0.82rem; color: #6366f1; margin-top: 2px;">${complaint.detected_address || ''}</div>
+                            <div style="font-size: 0.82rem; color: #10365c; margin-top: 2px;">${complaint.detected_address || ''}</div>
                         </div>
                         ` : ''}
                     </div>
@@ -775,7 +775,7 @@ window.viewTask = function(taskId) {
                 ${complaint.user_first_name ? `
                     <div style="margin-bottom: 1.25rem;">
                         <h4 style="margin: 0 0 0.5rem 0; color: #0f172a; font-size: 1rem; font-weight: 700;">
-                            <i class="fas fa-user" style="color: #6366f1; margin-right: 6px;"></i> Reported By Resident
+                            <i class="fas fa-user" style="color: #10365c; margin-right: 6px;"></i> Reported By Resident
                         </h4>
                         <div style="padding: 1rem; background: #f8fafc; border: 1px solid #e2e8f0;">
                             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem;">
@@ -1219,7 +1219,7 @@ async function loadApiLogs() {
 
                 const userTypeBadge = {
                     'citizen': { bg: '#3b82f6', text: 'Citizen' },
-                    'official': { bg: '#8b5cf6', text: 'Official' },
+                    'official': { bg: '#10365c', text: 'Official' },
                     'admin': { bg: '#ec4899', text: 'Admin' },
                     'guest': { bg: '#64748b', text: 'Guest' }
                 }[log.user_type] || { bg: '#64748b', text: log.user_type || 'Unknown' };
@@ -1243,7 +1243,7 @@ async function loadApiLogs() {
                                         ${userTypeBadge.text}
                                     </span>
                                     <span style="padding: 2px 7px; background: ${statusColor}18; color: ${statusColor}; border: 1px solid ${statusColor}40; font-size: 0.72rem; font-weight: 700;">
-                                        Status: ${log.response_status || 200}
+                                        Status: ${log.response_status ?? '—'}
                                     </span>
                                 </div>
                                 <div style="font-family: monospace; font-size: 0.92rem; color: #1e40af; font-weight: 700;">
@@ -1412,10 +1412,10 @@ window.submitFieldIssue = async function() {
         });
         const data = await res.json();
         alert(data.message || 'Field obstacle report logged with Central Control.');
-        document.getElementById('report-issue-modal')?.remove();
+        portalMotion.dismiss(document.getElementById('report-issue-modal'));
     } catch (e) {
-        alert('Obstacle logged successfully.');
-        document.getElementById('report-issue-modal')?.remove();
+        alert('Could not confirm this report. Please try again.');
+        portalMotion.dismiss(document.getElementById('report-issue-modal'));
     }
 };
 
@@ -1475,10 +1475,10 @@ window.submitSupportRequest = async function() {
         });
         const data = await res.json();
         alert(data.message || 'Support request dispatched to Department Supervisors.');
-        document.getElementById('request-support-modal')?.remove();
+        portalMotion.dismiss(document.getElementById('request-support-modal'));
     } catch (e) {
-        alert('Support request dispatched.');
-        document.getElementById('request-support-modal')?.remove();
+        alert('Could not confirm this request. Please try again.');
+        portalMotion.dismiss(document.getElementById('request-support-modal'));
     }
 };
 

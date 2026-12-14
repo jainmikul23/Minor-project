@@ -36,7 +36,8 @@
     <!-- Two-Column Consistent Layout -->
     <div class="wrap main-container" id="content" tabindex="-1">
         <!-- Left Sidebar Rail -->
-        <aside class="left-rail">
+        <button type="button" id="workspace-menu" aria-expanded="false" aria-controls="workspace-actions">Official menu and field actions</button>
+        <aside class="left-rail" id="workspace-actions">
             <!-- Official Profile Box -->
             <div class="official-profile-card">
 
@@ -179,48 +180,10 @@
                 </div>
             </div>
 
-            <!-- Operational Redressal Progress -->
-            <div class="admin-card content-card">
-                <div class="card-header-row" style="margin-bottom: 18px;">
-                    <div>
-                        <h3 style=" font-size: 1.2rem; font-weight: 800; color: #0f172a; margin: 0;">
-                            <i class="fas fa-chart-line" style="color: #2563eb; margin-right: 8px;"></i>Operational Performance Metrics
-                        </h3>
-                        <p style="color: #64748b; font-size: 0.85rem; margin: 2px 0 0 0;">Department redressal targets and SLA compliance</p>
-                    </div>
-                    <span class="badge-pill-live"><span class="pulse-dot"></span> Live Benchmarks</span>
-                </div>
-
-                <div class="progress-track-item">
-                    <div class="progress-text-row">
-                        <span>Daily Redressal Target</span>
-                        <strong style="color: #2563eb;">12/15 tasks (80%)</strong>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div class="progress-fill-bar fill-blue" style="width: 80%;"></div>
-                    </div>
-                </div>
-
-                <div class="progress-track-item">
-                    <div class="progress-text-row">
-                        <span>Weekly Department Target</span>
-                        <strong style="color: #10b981;">68/75 tasks (91%)</strong>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div class="progress-fill-bar fill-green" style="width: 91%;"></div>
-                    </div>
-                </div>
-
-                <div class="progress-track-item">
-                    <div class="progress-text-row">
-                        <span>Monthly SLA Compliance</span>
-                        <strong style="color: #f59e0b;">245/300 tasks (82%)</strong>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div class="progress-fill-bar fill-orange" style="width: 82%;"></div>
-                    </div>
-                </div>
-            </div>
+            <section class="admin-card content-card">
+                <h3>Department performance</h3>
+                <p>Daily and weekly targets and monthly SLA compliance are unavailable.</p>
+            </section>
         </main>
     </div>
 

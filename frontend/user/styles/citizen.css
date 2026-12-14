@@ -100,10 +100,10 @@
 .dashboard .admin-table td button { margin: 2px }
 .dashboard .admin-table td[colspan]:has(.fa-spinner)::after, .dashboard #ai-loading-indicator::after {
     content: ""; display: block; background: var(--line); border-radius: 3px; margin: 8px auto; height: 8px; width: 65%;
-    animation: skeleton 300ms ease-out alternate infinite;
+    animation: skeleton var(--page-time) var(--in) alternate infinite;
 }
 @keyframes skeleton { to { opacity: .45 } }
-@container table-space (max-width: 900px) {
+@container table-space (max-width: 810px) {
     .admin-table, .admin-table tbody, .admin-table tr { display: block }
     .admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
     .admin-table tr { margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--panel-radius) }
@@ -174,7 +174,7 @@
 #report-issue-form > label { margin-top: 10px }
 #tracking-modal-overlay { z-index: 1000 }
 .tracking-modal-card { max-width: 920px }
-.dashboard #complaints-list { max-height: none !important; overflow: visible !important; padding: 0 !important }
+.dashboard #complaints-list { display: grid !important; grid-template-columns: minmax(0,1fr); gap: 12px; max-height: none !important; overflow: visible !important; padding: 0 !important }
 .dashboard #track-search-input { padding-left: 12px !important }
 .dashboard .tracking-modal-card .close-btn { width: auto !important }
 .dashboard .complaint-item { padding: 14px !important; border-radius: var(--panel-radius) !important }
@@ -249,10 +249,10 @@
 .dashboard .table-space :is(td,th) { border-radius: 0 !important; word-break: normal }
 .admin-table thead tr:first-child th:first-child { border-top-left-radius: var(--panel-radius) !important }
 .admin-table thead tr:first-child th:last-child { border-top-right-radius: var(--panel-radius) !important }
-@container table-space (max-width: 900px) {
+@container table-space (max-width: 810px) {
     .admin-table tbody tr { overflow: visible; margin: 6px 4px 16px; padding: 6px; background: white }
-    .admin-table td[data-heading] { display: grid; grid-template-columns: minmax(90px,35%) minmax(0,1fr); align-items: start; gap: 6px }
-    .admin-table td[data-heading]::before { grid-row: 1 / span 10; margin: 0 }
+    .admin-table td[data-heading] { max-width: none !important; display: grid; grid-template-columns: minmax(90px,35%) minmax(0,1fr); align-items: start; gap: 6px }
+    .admin-table td[data-heading]::before { grid-row: 1; margin: 0 }
     .admin-table td[data-heading] > * { grid-column: 2 }
     .admin-table td[data-heading] button { width: 100%; margin: 2px 0 }
 }
@@ -263,9 +263,9 @@
 .dashboard .main-container #quick-stats-content .stat-item > span#resolved-complaints { color: var(--resolved) !important }
 .dashboard .main-container .stat-item p { font-weight: 600 }
 .dashboard .main-container .stat-item { border-bottom: 1px solid var(--line) !important; border-radius: 0 !important }
-.dashboard :is(.tab-panel,.tracking-modal-card,.modal) [style*="flex: 1;"]:not(input,textarea) { flex-basis: min(100%,230px) !important }
-.dashboard .modal #otpInputsContainer { gap: 4px !important }
-.dashboard #otpInputsContainer .otp-digit-input { padding: 2px !important; min-width: 0 !important; flex: 1 }
+.dashboard :is(.tab-panel,.tracking-modal-card,.modal) [style*="flex: 1;"]:not(input,textarea,button) { flex-basis: min(100%,230px) !important }
+.dashboard .modal #otpInputsContainer { gap: 4px !important; margin-inline: -6px }
+.dashboard #otpInputsContainer .otp-digit-input { padding: 2px !important; min-width: min(48px, 13.4vw) !important; flex: 1 }
 .dashboard .main-container .stat-item small { font-size: .875rem }
 .dashboard :is(.modal,.tracking-modal-card) .preset-chip { padding: 8px 10px !important }
 .dashboard .modal label:has(input[type=checkbox]) { min-height: 48px }
@@ -331,3 +331,43 @@
 @media (prefers-reduced-motion: reduce) {
     .dashboard .timeline li.reached:has(+ .reached)::after { animation: fade var(--small) var(--in) both }
 }
+
+body.dashboard:has(.modal[style*="display: block"], #tracking-modal-overlay, .worker-modal-backdrop.open, .admin-modal-backdrop.open, .admin-modal-backdrop[style*="display: flex"]) { overflow: hidden }
+
+#workspace-menu { display: none }
+@media (max-width: 959px) {
+    #workspace-menu {
+        display: flex; justify-content: space-between; text-align: left;
+        gap: 12px; padding: 10px 16px !important; color: var(--navy) !important;
+        background: var(--paper) !important; border: 1px solid #a8b9c9 !important;
+    }
+    #workspace-menu::after {
+        content: ""; flex: none; width: 10px; height: 10px; margin-right: 4px;
+        border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+    }
+    #workspace-menu[aria-expanded=true]::after { transform: rotate(225deg) }
+    #workspace-menu[aria-expanded=false] + #workspace-actions { display: none; opacity: 0 }
+    #workspace-menu[aria-expanded=true] + #workspace-actions { animation: enter var(--panel-time) var(--in) }
+    #workspace-actions { transition: opacity var(--exit) var(--out), display var(--exit) allow-discrete }
+    .dashboard .main-container { row-gap: 12px }
+    .dashboard .account { padding-bottom: 10px }
+}
+@media (prefers-reduced-motion: reduce) {
+    #workspace-menu[aria-expanded=true] + #workspace-actions { animation-name: fade }
+}
+.dashboard .modal :is(#btnSubmitOtpVerification, #btnSubmitReopen) { flex: 2 1 180px !important }
+.dashboard .modal button[onclick^="close"]:not(.close-btn) {
+    flex: 1 1 86px !important; color: var(--navy) !important;
+    background: white !important; border-color: #a8b9c9 !important;
+}
+@container table-space (min-width: 811px) {
+    .dashboard .admin-table :is(th,td) { padding-inline: 5px; font-size: .8125rem !important }
+    .dashboard .admin-table td :is(span,div,button) { font-size: .8125rem !important }
+    .dashboard .admin-table :is(.status-pill,.priority-score-badge) { display: inline-block; padding-inline: 6px !important }
+    .dashboard .admin-table td button { padding-inline: 7px !important; white-space: nowrap !important; overflow-wrap: normal }
+    .dashboard .admin-table td:first-child, .dashboard #panelComplaints .admin-table td:nth-child(9) { white-space: nowrap !important }
+    .dashboard .admin-table td :is(.priority-score-badge, .status-pill) { overflow-wrap: normal }
+    .dashboard #panelComplaints .admin-table td:nth-child(5) { min-width: 88px !important }
+}
+.dashboard .ai-chat-send { flex: none; overflow-wrap: normal }
+.dashboard .ai-chat-input-container input { flex: 1 1 0; min-width: 0 }

@@ -56,7 +56,7 @@ function renderActiveTasks(tasks) {
     }
 
     container.innerHTML = tasks.map(t => {
-        const pScore = t.live_priority_score || t.priority_score || 50;
+        const pScore = t.live_priority_score ?? t.priority_score ?? '—';
         let priorityClass = 'priority-med';
         if (pScore >= 75) priorityClass = 'priority-high';
         else if (pScore < 50) priorityClass = 'priority-low';

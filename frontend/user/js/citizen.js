@@ -293,8 +293,8 @@ function displayAllComplaintsInDashboard(complaints) {
 
         // Multi-factor Priority P(i) calculation & styling
         const pScore = (complaint.priority_score !== undefined && complaint.priority_score !== null)
-            ? Number(complaint.priority_score).toFixed(0) : '50';
-        const sev = complaint.severity || 'Medium';
+            ? Number(complaint.priority_score).toFixed(0) : '—';
+        const sev = complaint.severity || 'Unspecified';
         let pColor = '#10b981';
         let pBg = 'rgba(16, 185, 129, 0.12)';
         let pBorder = 'rgba(16, 185, 129, 0.3)';
@@ -360,7 +360,7 @@ function displayAllComplaintsInDashboard(complaints) {
                     <!-- SLA & Tracking Info -->
                     <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: #64748b; background: rgba(241, 245, 249, 0.6); padding: 6px 12px; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 6px;">
                         <span><i class="fas fa-clock" style="color: #f59e0b;"></i> SLA Target: <strong>${slaDue}</strong></span>
-                        ${complaint.duplicates_count ? `<span><i class="fas fa-users" style="color: #6366f1;"></i> ${complaint.duplicates_count} similar reports</span>` : ''}
+                        ${complaint.duplicates_count ? `<span><i class="fas fa-users" style="color: #10365c;"></i> ${complaint.duplicates_count} similar reports</span>` : ''}
                     </div>
 
                     <!-- ON-SITE RESIDENT OTP VERIFICATION BLOCK (Research Paper Section V-E) -->
@@ -586,7 +586,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                         <button onclick="filterComplaints('pending')" class="filter-btn" data-filter="pending" style="padding: 0.45rem 0.85rem; border: 2px solid #f59e0b; background: transparent; color: #f59e0b; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             Pending (${pending})
                         </button>
-                        <button onclick="filterComplaints('in-progress')" class="filter-btn" data-filter="in-progress" style="padding: 0.45rem 0.85rem; border: 2px solid #8b5cf6; background: transparent; color: #8b5cf6; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
+                        <button onclick="filterComplaints('in-progress')" class="filter-btn" data-filter="in-progress" style="padding: 0.45rem 0.85rem; border: 2px solid #10365c; background: transparent; color: #10365c; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
                             In Progress (${inprogress})
                         </button>
                         <button onclick="filterComplaints('resolved')" class="filter-btn" data-filter="resolved" style="padding: 0.45rem 0.85rem; border: 2px solid #10b981; background: transparent; color: #10b981; cursor: pointer; font-size: 0.82rem; font-weight: 700;">
@@ -621,7 +621,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
             const statusText = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).replace('-', ' ');
 
             const statusColor = statusClass === 'resolved' ? '#10b981' :
-                statusClass === 'in-progress' ? '#8b5cf6' :
+                statusClass === 'in-progress' ? '#10365c' :
                 statusClass === 'rejected' ? '#ef4444' : '#f59e0b';
 
             // Worker assignment info
@@ -632,8 +632,8 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                 new Date(complaint.assigned_date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 
             // Priority Score
-            const pScore = complaint.priority_score ? Math.round(complaint.priority_score) : 50;
-            const severity = complaint.severity || 'Medium';
+            const pScore = complaint.priority_score != null ? Math.round(complaint.priority_score) : '—';
+            const severity = complaint.severity || 'Unspecified';
             const pColor = pScore >= 75 ? '#ef4444' : pScore >= 50 ? '#f59e0b' : '#3b82f6';
             const slaText = complaint.sla_due_at ? new Date(complaint.sla_due_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Standard 24h';
 
@@ -1016,80 +1016,43 @@ document.addEventListener('click', function (event) {
 
 // --- Modal Functions ---
 
-function openReportIssue() {
-    const modal = document.getElementById('report-issue-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal && overlay) {
-        overlay.style.display = 'block';
-        modal.style.display = 'block';
-        setTimeout(() => {
-            overlay.style.opacity = '1';
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)';
-        }, 10);
+// Static dialogs share one backdrop. CSS handles exit without delayed hide timers.
+function setDialogVisible(id, visible) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.style.display = visible ? 'block' : 'none';
+    const anyOpen = document.querySelector('.modal[style*="display: block"]');
+    document.getElementById('modalOverlay').style.display = anyOpen ? 'block' : 'none';
+}
+
+document.getElementById('profileMenu')?.addEventListener('click', event => {
+    if (event.target.closest('a[href="#"]')) {
+        event.preventDefault();
+        event.currentTarget.classList.remove('active');
     }
+});
+
+function openReportIssue() {
+    setDialogVisible('report-issue-modal', true);
 }
 
 function closeReportModal() {
-    const modal = document.getElementById('report-issue-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal && overlay) {
-        overlay.style.opacity = '0';
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            overlay.style.display = 'none';
-            modal.style.display = 'none';
-        }, 300);
-    }
+    stopPreview();
+    setDialogVisible('report-issue-modal', false);
 }
 
 // ADDED: Functions for the new Settings Modal
 function openSettingsModal() {
-    const modal = document.getElementById('settings-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal && overlay) {
-        overlay.style.display = 'block';
-        modal.style.display = 'block';
-        setTimeout(() => {
-            overlay.style.opacity = '1';
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)'; // Use same animation
-        }, 10);
-    }
+    setDialogVisible('settings-modal', true);
 }
 
 function closeSettingsModal() {
-    const modal = document.getElementById('settings-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal && overlay) {
-        overlay.style.opacity = '0';
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)'; // Use same animation
-        setTimeout(() => {
-            overlay.style.display = 'none';
-            modal.style.display = 'none';
-        }, 300);
-    }
+    setDialogVisible('settings-modal', false);
 }
 
 function openhelp(event) {
-    if (event && event.preventDefault) event.preventDefault();
-    console.log('openhelp called');
-    const modal = document.getElementById('help-modal');
-    console.log('Help modal element:', modal);
-
-    if (modal) {
-        console.log('Opening help modal...');
-        modal.style.display = 'block';
-        setTimeout(() => {
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)';
-            console.log('Help modal should be visible now');
-        }, 10);
-    } else {
-        console.error('Help modal not found!');
-    }
+    event?.preventDefault();
+    setDialogVisible('help-modal', true);
 }
 
 // Confirm completion - called by user when work is resolved to their satisfaction
@@ -1145,16 +1108,7 @@ async function submitRating(assignmentId, complaintId) {
 }
 
 function closehelp() {
-    console.log('closehelp called');
-    const modal = document.getElementById('help-modal');
-
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-        }, 300);
-    }
+    setDialogVisible('help-modal', false);
 }
 
 // Open My Profile Modal
@@ -1167,12 +1121,7 @@ async function openMyProfile(event) {
 
     if (modal) {
         console.log('Opening profile modal...');
-        modal.style.display = 'block';
-        setTimeout(() => {
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)';
-            console.log('Profile modal should be visible now');
-        }, 10);
+        setDialogVisible(modal.id, true);
 
         // Populate from window.currentUser or localStorage immediately
         const u = (window.currentUser && window.currentUser.First_name) ? window.currentUser : (function() {
@@ -1232,14 +1181,7 @@ async function openMyProfile(event) {
 }
 
 function closeMyProfile() {
-    const modal = document.getElementById('profile-modal');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-        }, 300);
-    }
+    setDialogVisible('profile-modal', false);
 }
 
 // Open Activity History Modal
@@ -1252,12 +1194,7 @@ async function openActivityreport(event) {
 
     if (modal) {
         console.log('Opening activity modal...');
-        modal.style.display = 'block';
-        setTimeout(() => {
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)';
-            console.log('Activity modal should be visible now');
-        }, 10);
+        setDialogVisible(modal.id, true);
 
         // Load activity history
         const activityContent = document.getElementById('activity-content');
@@ -1295,7 +1232,7 @@ async function openActivityreport(event) {
                     });
 
                     const statusColor = complaint.status === 'resolved' ? '#10b981' :
-                        complaint.status === 'in-progress' ? '#f59e0b' : '#6366f1';
+                        complaint.status === 'in-progress' ? '#f59e0b' : '#10365c';
                     const statusIcon = complaint.status === 'resolved' ? 'check-circle' :
                         complaint.status === 'in-progress' ? 'spinner' : 'clock';
 
@@ -1344,14 +1281,7 @@ async function openActivityreport(event) {
 }
 
 function closeActivityreport() {
-    const modal = document.getElementById('activity-modal');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-        }, 300);
-    }
+    setDialogVisible('activity-modal', false);
 }
 
 function submitHelp() {
@@ -1365,7 +1295,7 @@ function submitHelp() {
     }
 
     status.style.color = "#16a34a";
-    status.textContent = "Your ticket has been submitted successfully.";
+    status.textContent = "Demo ticket completed. No message was sent.";
     document.getElementById("ticket-message").value = "";
 }
 
@@ -1380,39 +1310,6 @@ function closeModal() {
     try { closeCertificateModal(); } catch (e) { }
     try { closeAppointmentModal(); } catch (e) { }
 }
-
-//         async function submitComplaint(event) {
-//   event.preventDefault();
-//   const form = document.getElementById('report-issue-form');
-//   if (!form) return;
-
-//   const formData = new FormData(form);
-
-//   // Debug: log all FormData keys/values (files show as File objects)
-//   for (const pair of formData.entries()) {
-//     console.log('FormData entry:', pair[0], pair[1]);
-//   }
-
-//   try {
-//     const res = await fetch(`${SERVER_URL}/user/registerComplain`, { // use SERVER_URL
-//       method: 'POST',
-//       body: formData,
-//       credentials: 'include'
-//     });
-
-//     const result = await res.json();
-//     if (!res.ok) {
-//       const errMsg = result.error || result.message || 'Upload failed';
-//       throw new Error(errMsg);
-//     }
-
-//     alert('Complaint submitted successfully');
-//     form.reset();
-//   } catch (err) {
-//     console.error('Complaint submit error:', err);
-//     alert(err.message || 'Submission failed');
-//   }
-//         }
 
 
 async function submitComplaint(event) {
@@ -1493,7 +1390,7 @@ async function submitComplaint(event) {
         const pScoreText = result.priority_score ? ` (Priority P(i): ${result.priority_score}/100)` : '';
         const successMsg = currentLang === 'hi'
             ? `${TRANSLATIONS.hi.complaint_submitted}! ${TRANSLATIONS.hi.complaint_id}: ${result.complaintId}`
-            : `Complaint #${result.complaintId} submitted successfully!${pScoreText} Dispatched to Municipal Field Team.`;
+            : `Complaint #${result.complaintId} submitted successfully!${pScoreText} Track its status in My Complaints.`;
 
         if (typeof showNotification === 'function') {
             showNotification(successMsg, 'success', true);
@@ -1595,10 +1492,6 @@ function openViewComplaints() {
     const el = document.getElementById('all-complaints-section') || document.getElementById('all-complaints-container') || document.querySelector('.my-complaints-section') || document.querySelector('.complaints-section');
     if (el) {
         el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-        el.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
-        el.style.boxShadow = '0 0 0 4px rgba(99, 102, 241, 0.5), 0 20px 45px rgba(99, 102, 241, 0.2)';
-        el.style.borderRadius = '24px';
-        setTimeout(() => { el.style.boxShadow = ''; }, 3000);
         if (typeof loadUserComplaints === 'function') {
             loadUserComplaints();
         }
@@ -1615,19 +1508,7 @@ function openPayBill() {
 }
 
 function closePayBillModal() {
-    const modal = document.getElementById('pay-bill-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => { overlay.style.display = 'none'; }, 200);
-            }
-        }, 300);
-    }
+    setDialogVisible('pay-bill-modal', false);
 }
 
 function payBillItem(btn, billName, amount) {
@@ -1636,33 +1517,11 @@ function payBillItem(btn, billName, amount) {
 }
 
 function openRequestCertificate() {
-    const modal = document.getElementById('certificate-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal && overlay) {
-        overlay.style.display = 'block';
-        modal.style.display = 'block';
-        setTimeout(() => {
-            overlay.style.opacity = '1';
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)';
-        }, 10);
-    }
+    setDialogVisible('certificate-modal', true);
 }
 
 function closeCertificateModal() {
-    const modal = document.getElementById('certificate-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => { overlay.style.display = 'none'; }, 200);
-            }
-        }, 300);
-    }
+    setDialogVisible('certificate-modal', false);
 }
 
 function submitCertificateRequest(event) {
@@ -1675,10 +1534,10 @@ function submitCertificateRequest(event) {
     if (alertBox) {
         const refNo = 'CERT-' + Math.floor(100000 + Math.random() * 900000);
         alertBox.style.display = 'block';
-        alertBox.innerHTML = `<strong><i class="fas fa-check-circle"></i> Application Submitted!</strong><br>Application for <strong>${certType}</strong> for ${applicantName} has been received.<br><strong>Application Reference:</strong> ${refNo}<br><small style="color: #15803d;">Track status in your notifications or profile.</small>`;
+        alertBox.innerHTML = `<strong><i class="fas fa-check-circle"></i> Demo application completed</strong><br>Application for <strong>${certType}</strong> for ${applicantName} was entered in this demo.<br><strong>Application Reference:</strong> ${refNo}<br><small style="color: #15803d;">This demonstration does not file an application.</small>`;
     }
     if (form) form.reset();
-    showNotification(`Application for ${certType} submitted successfully!`, 'success');
+    showNotification(`Demo application for ${certType} completed.`, 'success');
 }
 
 function openBookAppointment() {
@@ -1693,30 +1552,12 @@ function openBookAppointment() {
             aptDate.min = tomorrow.toISOString().split('T')[0];
         }
 
-        overlay.style.display = 'block';
-        modal.style.display = 'block';
-        setTimeout(() => {
-            overlay.style.opacity = '1';
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%)';
-        }, 10);
+        setDialogVisible(modal.id, true);
     }
 }
 
 function closeAppointmentModal() {
-    const modal = document.getElementById('appointment-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -40%)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => { overlay.style.display = 'none'; }, 200);
-            }
-        }, 300);
-    }
+    setDialogVisible('appointment-modal', false);
 }
 
 async function submitAppointmentBooking(event) {
@@ -2437,32 +2278,13 @@ function citizenVerifyOTP(complaintId, knownOtp, categoryName) {
     }
 
     if (modal && overlay) {
-        overlay.style.display = 'block';
-        modal.style.display = 'block';
-        setTimeout(() => {
-            overlay.style.opacity = '1';
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%) scale(1)';
-            const firstInput = document.getElementById('otp_d_0');
-            if (firstInput) firstInput.focus();
-        }, 10);
+        setDialogVisible(modal.id, true);
+        requestAnimationFrame(() => document.getElementById('otp_d_0')?.focus());
     }
 }
 
 function closeOtpVerifyModal() {
-    const modal = document.getElementById('otp-verify-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -46%) scale(0.96)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => { overlay.style.display = 'none'; }, 200);
-            }
-        }, 250);
-    }
+    setDialogVisible('otp-verify-modal', false);
 }
 
 function autofillMyOtp() {
@@ -2608,31 +2430,13 @@ function openReopenModal(complaintId) {
     if (textarea) textarea.value = '';
 
     if (modal && overlay) {
-        overlay.style.display = 'block';
-        modal.style.display = 'block';
-        setTimeout(() => {
-            overlay.style.opacity = '1';
-            modal.style.opacity = '1';
-            modal.style.transform = 'translate(-50%, -50%) scale(1)';
-            if (textarea) textarea.focus();
-        }, 10);
+        setDialogVisible(modal.id, true);
+        requestAnimationFrame(() => textarea?.focus());
     }
 }
 
 function closeReopenModal() {
-    const modal = document.getElementById('reopen-issue-modal');
-    const overlay = document.getElementById('modalOverlay');
-    if (modal) {
-        modal.style.opacity = '0';
-        modal.style.transform = 'translate(-50%, -46%) scale(0.96)';
-        setTimeout(() => {
-            modal.style.display = 'none';
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => { overlay.style.display = 'none'; }, 200);
-            }
-        }, 250);
-    }
+    setDialogVisible('reopen-issue-modal', false);
 }
 
 function setReopenReason(reason) {

@@ -14,12 +14,34 @@
         new MutationObserver(labelCells).observe(table, {childList: true, subtree: true});
     });
 
-    document.querySelectorAll('.left-rail [id^="btnTab"], .rail-nav-item').forEach(link => {
-        link.addEventListener('click', () => {
-            if (matchMedia('(max-width: 959px)').matches && !link.getAttribute('onclick').includes('Modal')) {
-                document.getElementById('workspace').focus();
-            }
-        });
+    const menu = document.querySelector('#workspace-menu');
+    const actions = document.querySelector('#workspace-actions');
+    const compact = matchMedia('(max-width: 959px)');
+    function setExpanded(expanded) {
+        menu.setAttribute('aria-expanded', expanded);
+        actions.inert = compact.matches && !expanded;
+    }
+    menu.onclick = () => setExpanded(menu.getAttribute('aria-expanded') !== 'true');
+    compact.addEventListener('change', () => setExpanded(false));
+    setExpanded(false);
+    const shortcut = document.querySelector('.bottom-bar a[href="#content"]');
+    shortcut?.addEventListener('click', event => {
+        event.preventDefault();
+        setExpanded(true);
+        menu.focus({preventScroll:true});
+        menu.scrollIntoView({block:'start'});
+    });
+    actions.addEventListener('click', event => {
+        if (!compact.matches || !event.target.closest('[id^="btnTab"], [onclick^="switchNavTab"]')) return;
+        setExpanded(false);
+        document.querySelector('#workspace').focus({preventScroll:true});
+        menu.scrollIntoView({block:'start'});
+    });
+    actions.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && compact.matches) {
+            setExpanded(false);
+            menu.focus();
+        }
     });
     document.querySelectorAll('.otp-digit-input').forEach((field, i) => field.setAttribute('aria-label', 'Digit ' + (i + 1)));
     document.querySelectorAll('input,textarea,select').forEach(field => {
@@ -35,7 +57,7 @@
     const sheets = '.modal,.tracking-modal-card,.worker-modal-box,.admin-modal-box';
     const hosts = '.modal,#tracking-modal-overlay,.worker-modal-backdrop,.admin-modal-backdrop';
     const open = new Map();
-    let trigger;
+    let trigger, trackingSource;
     const mobile = matchMedia('(max-width: 699px)');
     const closeControl = sheet => sheet.querySelector('.close-btn,.modal-close-btn,[onclick^="closeProof"],[onclick^="closeComplaint"],[onclick^="closeAddWorker"]');
 
@@ -82,6 +104,8 @@
               host.style.display === 'flex' || (host.matches('.official-dashboard .admin-modal-backdrop') && !host.style.display));
         if (visible === open.has(host)) return;
         if (visible) {
+            if (host.dataset.refresh) trigger = trackingSource;
+            if (host.id === "tracking-modal-overlay") trackingSource = trigger;
             const source = trigger?.closest('.complaint-card,.complaint-item-card,.admin-table tr');
             open.set(host, {sheet, source, trigger});
             addGrip(sheet);
@@ -94,6 +118,8 @@
             if (!host.dataset.refresh) {
                 animateSheet(sheet, source);
                 close?.focus({preventScroll:true});
+            } else if (document.activeElement === document.body) {
+                close?.focus({preventScroll:true});
             }
         } else {
             const entry = open.get(host);
@@ -102,6 +128,7 @@
             entry.trigger?.focus({preventScroll:true});
         }
     }
+    // Keep the originating card when fresh complaint data replaces the open dialog.
     const watch = host => {
         const observer = new MutationObserver(() => update(host));
         observer.observe(host, {attributes:true, attributeFilter:['style','class','inert']});

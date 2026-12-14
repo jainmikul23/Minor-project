@@ -1,7 +1,21 @@
 let stream;
 
-// Start live camera
-// Start live camera
+// Keep the captured frame visible when the camera stops.
+function stopPreview() {
+    stream?.getTracks().forEach(track => track.stop());
+    document.getElementById('cameraPreview').style.display = 'none';
+    document.getElementById('captureBtn').style.display = 'none';
+    document.getElementById('openCamBtn').disabled = false;
+    document.getElementById('capturedImage').style.display =
+        document.getElementById('issue-photo').value ? 'block' : 'none';
+}
+document.getElementById('report-issue-form').addEventListener('reset', () => {
+    stopPreview();
+    document.getElementById('capturedImage').style.display = 'none';
+    document.getElementById('location-display').style.display = 'none';
+});
+window.addEventListener('pagehide', stopPreview);
+
 async function startCamera() {
     const video = document.getElementById("cameraPreview");
     const captureBtn = document.getElementById("captureBtn");
@@ -10,6 +24,12 @@ async function startCamera() {
 
     try {
         stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (document.getElementById('report-issue-modal').style.display !== 'block') {
+            stopPreview();
+            return;
+        }
+        document.getElementById('capturedImage').style.display = 'none';
+        document.getElementById('openCamBtn').disabled = true;
         video.srcObject = stream;
         video.style.display = "block";
         captureBtn.style.display = "inline-block";
@@ -110,7 +130,7 @@ function capturePhoto() {
     }
 
     // stop camera
-    if (stream) stream.getTracks().forEach(track => track.stop());
+    stopPreview();
 
     alert("Photo Captured!");
 }
@@ -311,24 +331,6 @@ async function quickConfirm(complaintId, lat, lng) {
     }
 }
 
-// Ultra Smooth 3D Specular Sheen & Interactive Glare for Cards
-(function init3DInteractiveCards() {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
-
-    document.addEventListener('mousemove', function(e) {
-        const target = e.target.closest('.smart-card, .complaint-card, .action-btn');
-        if (!target) return;
-
-        const rect = target.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-
-        target.style.setProperty('--sheen-x', `${x}px`);
-        target.style.setProperty('--sheen-y', `${y}px`);
-    }, { passive: true });
-})();
-
 // Check for complaint submission success in URL
 (function checkComplaintSubmissionURL() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -349,4 +351,3 @@ async function quickConfirm(complaintId, lat, lng) {
         }, 400);
     }
 })();
-

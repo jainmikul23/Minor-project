@@ -14,13 +14,14 @@
 <% if (typeof role === 'undefined' || role === 'citizen') { %>
 <nav class="bottom-bar" aria-label="Quick actions">
     <% if (typeof role !== 'undefined') { %>
-        <a href="#content">Overview</a>
+        <a href="#content">Menu</a>
         <button type="button" class="primary" onclick="openReportIssue()">Report Issue</button>
         <button type="button" onclick="openTrackComplaint()">Track</button>
     <% } else { %>
+        <% const destination = typeof payment === 'undefined' ? '/user/login' : '/user/profile'; %>
         <a href="/">Home</a>
-        <a class="primary" href="/user/login" data-task="report">Report Issue</a>
-        <a href="/user/login" data-task="track">Track</a>
+        <a class="primary" href="<%= destination %>" data-task="report">Report Issue</a>
+        <a href="<%= destination %>" data-task="track">Track</a>
     <% } %>
 </nav>
 <% } else { %>
