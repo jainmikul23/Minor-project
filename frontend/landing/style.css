@@ -20,15 +20,20 @@
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; pointer-events: none;
 }
-.repair video { opacity: 0; transition: opacity var(--small) var(--in) }
-.repair video.ready { opacity: var(--film, 0) }
-.repair-scene canvas { visibility: hidden }
-.scrub .repair-scene canvas.drawn { visibility: visible }
-.scrub .repair-scene canvas.drawn:not([inert]) { pointer-events: auto; touch-action: pan-y pinch-zoom; cursor: grab }
-.repair-scene canvas:focus-visible { outline-offset: -5px }
-.scrub .repair-scene canvas.drawn:not([inert]):active { cursor: grabbing }
+.repair :is(video,.film) { opacity: 0 }
+.repair :is(video,.film).ready { opacity: var(--film, 0) }
+.repair-scene canvas[role="slider"] { visibility: hidden; opacity: 0; transition: opacity var(--small) var(--in) }
+.scrub .repair-scene canvas[role="slider"].drawn { visibility: visible; opacity: 1 }
+.scrub .repair-scene canvas[role="slider"].drawn:not([inert]) { pointer-events: auto; touch-action: pan-y pinch-zoom; cursor: grab }
+.repair-scene canvas[role="slider"]:focus-visible { outline-offset: -5px }
+.scrub .repair-scene canvas[role="slider"].drawn:not([inert]):active { cursor: grabbing }
 .reveal-links, .repair figcaption { display: none }
-.intro.scrub .wrap { position: sticky; top: var(--pin-top, 0px) }
+.intro.scrub .wrap { position: sticky; top: min(var(--start, 0px), var(--space), var(--space) / 2);
+    --space: calc(100vh - var(--occupied, 0px)) }
+@supports (height: 100svh) {
+    /* A collapsing mobile address bar must not shift the pinned film. */
+    .intro.scrub .wrap { --space: calc(100svh - var(--occupied, 0px)) }
+}
 .intro.scrub::after { content: ""; display: block; height: clamp(1700px, 300svh, 3200px) }
 .scrub .reveal-links {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;

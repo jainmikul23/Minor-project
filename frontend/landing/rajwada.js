@@ -261,7 +261,20 @@ function palaceMesh() {
     return new Float32Array(vertices);
 }
 
-export function initPalace(canvas, caption) {
+// Build the geometry away from the UI thread and transfer ownership once.
+// This same module is the worker entry so there is no second mesh download.
+if (typeof document === 'undefined') {
+    const mesh = palaceMesh();
+    self.postMessage(mesh, [mesh.buffer]);
+    self.close();
+}
+
+export async function initPalace(canvas, caption) {
+    const mesh = await new Promise((resolve, reject) => {
+        const worker = new Worker(import.meta.url, {type:'module'});
+        worker.onmessage = event => resolve(event.data);
+        worker.onerror = reject;
+    });
     const gl = canvas.getContext('webgl', {alpha:false, antialias:true, powerPreference:'low-power'});
     if (!gl) return;
     const program = gl.createProgram();
@@ -296,7 +309,6 @@ export function initPalace(canvas, caption) {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
     gl.useProgram(program);
-    const mesh = palaceMesh();
     const count = mesh.length / 6;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
@@ -309,22 +321,27 @@ export function initPalace(canvas, caption) {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.clearColor(.55,.785,.94,1);
-    let progress = 0, angle = 0, drag, frame;
+    let progress = 0, angle = 0, drag, frame, lastAngle;
+    const clamp = value => Math.max(-28, Math.min(28, value));
     function paint() {
         frame = 0;
         if (gl.isContextLost()) return;
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform3f(camera,angle*Math.PI/180,-.145,23.7-2.15*progress);
         gl.drawArrays(gl.TRIANGLES,0,count);
-        canvas.setAttribute('aria-valuenow',Math.round(angle));
-        canvas.classList.add('drawn');
+        const degrees = Math.round(angle);
+        if (lastAngle !== degrees) canvas.setAttribute('aria-valuenow', degrees);
+        if (lastAngle === undefined) canvas.classList.add('drawn');
+        lastAngle = degrees;
     }
     function rotate(value) {
-        angle = Math.max(-28, Math.min(28,value));
+        angle = clamp(value);
         if (!frame) frame = requestAnimationFrame(paint);
     }
     const observer = new ResizeObserver(() => {
-        canvas.width = Math.min(1190,Math.round(canvas.clientWidth*devicePixelRatio/7)*7);
+        const width = Math.min(1190, Math.round(canvas.clientWidth*devicePixelRatio/7)*7);
+        if (!width || (width === canvas.width && lastAngle !== undefined)) return;
+        canvas.width = width;
         canvas.height = canvas.width*5/7;
         gl.viewport(0,0,canvas.width,canvas.height);
         paint();
@@ -340,11 +357,11 @@ export function initPalace(canvas, caption) {
     canvas.addEventListener('pointerdown', event => {
         if (!event.isPrimary || event.button !== 0) return;
         canvas.setPointerCapture(event.pointerId);
-        drag = {x:event.clientX, angle};
+        drag = {x:event.clientX, angle, width:canvas.clientWidth};
     });
     canvas.addEventListener('pointermove', event => {
         if (drag && canvas.hasPointerCapture(event.pointerId))
-            rotate(drag.angle + (drag.x-event.clientX)*65/canvas.clientWidth);
+            rotate(drag.angle + (drag.x-event.clientX)*65/drag.width);
     });
     canvas.addEventListener('lostpointercapture', () => { drag = null; });
     canvas.addEventListener('keydown', event => {
@@ -357,6 +374,10 @@ export function initPalace(canvas, caption) {
         if (progress === value || gl.isContextLost()) return;
         const delta = value-progress;
         progress = value;
-        rotate(angle + delta*10);
+        // Scroll already runs inside requestAnimationFrame. Draw the camera
+        // in that same frame as the crossfade instead of lagging one tick.
+        angle = clamp(angle + delta*10);
+        if (frame) cancelAnimationFrame(frame);
+        paint();
     };
 }
