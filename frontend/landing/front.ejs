@@ -4,13 +4,13 @@
         <div class="lead">
             <p class="place">Indore, Madhya Pradesh</p>
             <h1>Report and track civic issues</h1>
-            <p>Report potholes, broken streetlights, water leaks and waste in your neighbourhood. Follow your complaint through to resolution.</p>
+            <p>Report a pothole, broken streetlight, water leak or waste problem. Track the repair from start to finish.</p>
             <div class="actions">
                 <a class="primary" data-task="report" href="/user/login">Report Issue</a>
                 <a class="secondary" data-task="track" href="/user/login">Track Complaint</a>
             </div>
             <div class="reveal-links">
-                <span>Scroll to follow the repair</span>
+                <span>Scroll or select a step</span>
                 <a href="#userSelection">Skip to portals</a>
             </div>
         </div>
@@ -21,14 +21,21 @@
                 <video muted playsinline preload="none" width="1008" height="720" aria-hidden="true"></video>
             </div>
             <figcaption>
-                <span class="repair-stages">
-                    <span class="current">Pothole spotted</span>
-                    <span>Location marked</span>
-                    <span>Repair in progress</span>
-                    <span>Road repaired</span>
-                </span>
-                <span class="repair-track" aria-hidden="true"></span>
-                <span class="repair-count" aria-hidden="true">01 / 04</span>
+                <div class="repair-steps" role="group" aria-label="Jump to a repair step">
+                    <button type="button" data-time="0" aria-current="step">Report</button>
+                    <button type="button" data-time="2">Location</button>
+                    <button type="button" data-time="3.3">Repair</button>
+                    <button type="button" data-time="6.3">Resolved</button>
+                </div>
+                <div class="repair-caption">
+                    <span class="repair-count" aria-hidden="true">01 / 04</span>
+                    <span class="repair-stages">
+                        <span class="current">A resident reports a pothole.</span>
+                        <span aria-hidden="true">A map pin marks the damaged road.</span>
+                        <span aria-hidden="true">The field team fills the pothole.</span>
+                        <span aria-hidden="true">The road is ready for traffic again.</span>
+                    </span>
+                </div>
             </figcaption>
         </figure>
     </div>

@@ -4,7 +4,10 @@
     const video = panel.querySelector('video');
     const stages = panel.querySelectorAll('.repair-stages span');
     const count = panel.querySelector('.repair-count');
-    const track = panel.querySelector('.repair-track');
+    const steps = [...panel.querySelectorAll('.repair-steps button')];
+    const starts = steps.map(step => Number(step.dataset.time));
+    const lastFrameDuration = 1 / 24;
+    const endTime = () => video.duration - lastFrameDuration;
     const bottomBar = document.querySelector('.bottom-bar');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = navigator.connection;
@@ -21,7 +24,7 @@
     // to the latest requested frame instead of queuing intermediate seeks.
     function seek() {
         if (!Number.isFinite(video.duration) || video.seeking) return;
-        const time = progress * (video.duration - 1 / 24);
+        const time = progress * endTime();
         if (Math.abs(time - video.currentTime) >= 1 / 48) video.currentTime = time;
     }
 
@@ -36,10 +39,32 @@
         progress = settled ? target : progress + delta * (1 - Math.exp(-dt / 38));
         snap = false;
         lastFrame = settled ? 0 : now;
-        track.style.setProperty('--progress', progress);
+        updateTrack();
         seek();
         if (!settled) queueRender();
     }
+
+    // The four scenes have different lengths. Each segment fills over its
+    // own part of the clip, including when the visitor scrolls backwards.
+    function updateTrack() {
+        if (!Number.isFinite(video.duration)) return;
+        const time = progress * endTime();
+        steps.forEach((step, i) => {
+            const end = starts[i + 1] ?? endTime();
+            const fill = Math.max(0, Math.min(1, (time - starts[i]) / (end - starts[i])));
+            const value = String(fill);
+            if (step.style.getPropertyValue('--fill') !== value) step.style.setProperty('--fill', value);
+        });
+    }
+
+    steps.forEach((step, i) => {
+        step.addEventListener('click', () => {
+            if (!Number.isFinite(video.duration)) return;
+            // Land inside the selected scene, clear of any frame rounding.
+            const time = i === 0 ? 0 : i === steps.length - 1 ? endTime() : starts[i] + .25;
+            window.scrollTo({top: distance * time / endTime(), behavior: 'smooth'});
+        });
+    });
 
     function queueRender() {
         if (!frame) frame = requestAnimationFrame(render);
@@ -92,13 +117,20 @@
             measure();
         }
     });
-    video.addEventListener('loadedmetadata', seek);
+    video.addEventListener('loadedmetadata', () => {
+        updateTrack();
+        seek();
+    });
     function showFrame() {
         video.classList.add('ready');
         // Align captions to the decoded clip, even on a slow connection.
         const time = video.currentTime;
-        const next = time < 2 ? 0 : time < 3.3 ? 1 : time < 6.3 ? 2 : 3;
+        const next = starts.filter(start => start <= time).length - 1;
         if (stage !== next) {
+            steps[stage].removeAttribute('aria-current');
+            steps[next].setAttribute('aria-current', 'step');
+            stages[stage].setAttribute('aria-hidden', 'true');
+            stages[next].removeAttribute('aria-hidden');
             stages[stage].classList.remove('current');
             stages[next].classList.add('current');
             stage = next;
