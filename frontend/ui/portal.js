@@ -3,21 +3,39 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const style = getComputedStyle(root);
     const duration = key => parseFloat(style.getPropertyValue('--' + key));
+    const running = new WeakMap();
+    function interrupt(element) {
+        const active = running.get(element);
+        if (!active) return;
+        const current = getComputedStyle(element);
+        const frame = { translate: current.translate, scale: current.scale, opacity: current.opacity };
+        active.cancel();
+        running.delete(element);
+        return frame;
+    }
     function play(element, frames, exit = false, timing = 'panel-time') {
         if (!element?.animate) return;
-        const keyframes = reduced.matches ? [{opacity: 0}, {opacity: 1}] : frames;
-        return element.animate(exit ? [...keyframes].reverse() : keyframes, {
+        const keyframes = reduced.matches ? [{opacity: 0}, {opacity: 1}] : [...frames];
+        if (exit) keyframes.reverse();
+        const current = interrupt(element);
+        if (current) keyframes[0] = reduced.matches ? {opacity: current.opacity} : current;
+        const animation = element.animate(keyframes, {
             duration: duration(timing) * (exit ? .7 : 1),
             easing: style.getPropertyValue(exit ? '--out' : '--in').trim()
         });
+        running.set(element, animation);
+        animation.onfinish = animation.oncancel = () => {
+            if (running.get(element) === animation) running.delete(element);
+        };
+        return animation;
     }
     window.portalMotion = {
-        play,
+        play, interrupt,
         dismiss(element) {
             if (!element || element.inert) return;
             element.inert = true;
             const exit = play(element, [{opacity: 0, translate: '0 6px'}, {opacity: 1, translate: '0 0'}], true);
-            if (exit) exit.finished.finally(() => element.remove());
+            if (exit) exit.finished.then(() => element.remove(), () => element.remove());
             else element.remove();
         }
     };

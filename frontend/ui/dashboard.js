@@ -57,6 +57,7 @@
     const sheets = '.modal,.tracking-modal-card,.worker-modal-box,.admin-modal-box';
     const hosts = '.modal,#tracking-modal-overlay,.worker-modal-backdrop,.admin-modal-backdrop';
     const open = new Map();
+    const swipeOffsets = new WeakMap();
     let trigger, trackingSource;
     const mobile = matchMedia('(max-width: 699px)');
     const closeControl = sheet => sheet.querySelector('.close-btn,.modal-close-btn,[onclick^="closeProof"],[onclick^="closeComplaint"],[onclick^="closeAddWorker"]');
@@ -68,26 +69,48 @@
         grip.setAttribute('aria-hidden', 'true');
         sheet.prepend(grip);
         grip.onpointerdown = event => {
+            if (!event.isPrimary || event.button !== 0) return;
             const start = event.clientY;
+            const threshold = Math.min(110, sheet.offsetHeight / 5);
+            const current = portalMotion.interrupt(sheet);
+            const offset = parseFloat(current?.translate?.split(' ')[1]) || 0;
+            if (offset) sheet.style.translate = '0 ' + offset + 'px';
+            let distance = offset;
+            let cancelled = false;
             grip.setPointerCapture(event.pointerId);
-            let distance = 0;
             grip.onpointermove = move => {
-                distance = Math.max(0, move.clientY - start);
+                if (move.pointerId !== event.pointerId) return;
+                distance = Math.max(0, offset + move.clientY - start);
                 sheet.style.translate = '0 ' + distance + 'px';
             };
+            grip.onpointercancel = () => { cancelled = true; };
             grip.onlostpointercapture = () => {
-                grip.onpointermove = null;
+                grip.onpointermove = grip.onpointercancel = grip.onlostpointercapture = null;
                 sheet.style.translate = '';
-                if (distance > Math.min(110, sheet.offsetHeight / 5)) closeControl(sheet).click();
-                else portalMotion.play(sheet, [{translate: '0 ' + distance + 'px'}, {translate: '0 0'}]);
+                if (!cancelled && distance - offset > threshold) {
+                    swipeOffsets.set(sheet, distance);
+                    closeControl(sheet).click();
+                } else if (distance > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    portalMotion.play(sheet, [{translate: '0 ' + distance + 'px'}, {translate: '0 0'}]);
+                }
             };
         };
     }
 
     function animateSheet(sheet, origin, exit) {
+        // Continue a swipe from the release point, without resetting to the top.
+        const dragged = swipeOffsets.get(sheet);
+        swipeOffsets.delete(sheet);
+        if (exit && dragged) {
+            portalMotion.play(sheet, [
+                { translate: '0 ' + (dragged + 48) + 'px', opacity: 0 },
+                { translate: '0 ' + dragged + 'px', opacity: 1 }
+            ], true);
+            return;
+        }
         const end = sheet.getBoundingClientRect();
         const start = origin?.getBoundingClientRect();
-        const expand = start && start.bottom > 0 && start.top < innerHeight && end.width && end.height;
+        const expand = start?.width && start.height && start.bottom > 0 && start.top < innerHeight && end.width && end.height;
         const initial = expand ? {
             translate: (start.x - end.x + (start.width - end.width) / 2) + 'px ' +
                 (start.y - end.y + (start.height - end.height) / 2) + 'px',
@@ -146,7 +169,7 @@
     }, true);
     document.addEventListener('keydown', event => {
         const top = [...open.values()].at(-1);
-        if (!top || document.querySelector('#duplicateModal[style*="display: flex"]')) return;
+        if (!top || document.querySelector('dialog[open]') || document.querySelector('#duplicateModal[style*="display: flex"]')) return;
         if (event.key === 'Escape') closeControl(top.sheet)?.click();
         if (event.key !== 'Tab') return;
         const items = [...top.sheet.querySelectorAll('a,button,input,select,textarea')].filter(el => !el.disabled && el.offsetWidth);

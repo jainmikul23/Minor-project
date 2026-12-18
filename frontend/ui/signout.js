@@ -44,7 +44,7 @@
             dialog.classList.remove('closing');
             if (trigger.getClientRects().length) trigger.focus({preventScroll: true});
         };
-        const exit = dialog.getAnimations?.().find(animation => animation.animationName === 'signout-hide');
+        const exit = dialog.getAnimations?.().find(animation => animation.transitionProperty === 'opacity');
         if (exit) exit.finished.then(finish, finish);
         else finish();
     }

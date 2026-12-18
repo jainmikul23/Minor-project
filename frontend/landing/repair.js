@@ -14,6 +14,8 @@
     let stage = 0;
     let distance = 1;
     let progress = 0;
+    let lastFrame = 0;
+    let snap = true;
 
     // Only one seek at a time. If a swipe overtakes decoding, jump straight
     // to the latest requested frame instead of queuing intermediate seeks.
@@ -23,13 +25,20 @@
         if (Math.abs(time - video.currentTime) >= 1 / 48) video.currentTime = time;
     }
 
-    function render() {
+    function render(now) {
         frame = 0;
-        const next = Math.max(0, Math.min(1, window.scrollY / distance));
-        if (next === progress) return;
-        progress = next;
+        const target = Math.max(0, Math.min(1, window.scrollY / distance));
+        const delta = target - progress;
+        // Smooth wheel steps equally on 60 and 120 Hz displays. Settle within
+        // half a pixel and jump directly to restored scroll positions.
+        const dt = lastFrame ? now - lastFrame : 1000 / 60;
+        const settled = snap || Math.abs(delta) * distance < .5 || Math.abs(delta) > .4;
+        progress = settled ? target : progress + delta * (1 - Math.exp(-dt / 38));
+        snap = false;
+        lastFrame = settled ? 0 : now;
         track.style.setProperty('--progress', progress);
         seek();
+        if (!settled) queueRender();
     }
 
     function queueRender() {
@@ -49,6 +58,7 @@
 
     const observer = new ResizeObserver(measure);
     function configure() {
+        snap = true;
         const enabled = !reduced.matches && !connection?.saveData && !video.error;
         intro.classList.toggle('scrub', enabled);
         if (!enabled) {
@@ -76,6 +86,12 @@
         }
     }
 
+    window.addEventListener('pageshow', event => {
+        if (event.persisted && intro.classList.contains('scrub')) {
+            snap = true;
+            measure();
+        }
+    });
     video.addEventListener('loadedmetadata', seek);
     function showFrame() {
         video.classList.add('ready');

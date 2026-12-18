@@ -69,7 +69,20 @@
     padding: var(--panel-space); background: var(--paper) !important; border: 1px solid var(--line); border-radius: var(--panel-radius);
 }
 .dashboard .tab-panel { display: none }
-.dashboard .tab-panel.active { display: block; animation: enter var(--panel-time) var(--in) }
+/* A fading tab must never take a second row above the incoming panel. */
+.dashboard #workspace.center-content { position: relative }
+.dashboard #workspace > .tab-panel:not(.active) {
+    position: absolute; inset: 0 0 auto; opacity: 0; pointer-events: none;
+    translate: 0 calc(-1 * var(--lift));
+    transition: opacity var(--exit) var(--out), translate var(--exit) var(--out), display var(--exit) allow-discrete;
+}
+.dashboard #workspace > .tab-panel.active {
+    display: block;
+    transition: opacity var(--panel-time) var(--in), translate var(--panel-time) var(--in);
+}
+@starting-style {
+    .dashboard #workspace > .tab-panel.active { opacity: 0; translate: 0 var(--lift) }
+}
 .stats-grid-compact { grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 20px }
 .kpi-num, .dashboard #quick-stats-content .stat-item > span { font-size: 1.6rem; font-weight: 700; color: var(--navy) !important }
 .kpi-sub, .timing, .request-info small { font-size: .875rem; color: var(--muted) }
@@ -345,9 +358,15 @@ body.dashboard:has(.modal[style*="display: block"], #tracking-modal-overlay, .wo
         content: ""; flex: none; width: 10px; height: 10px; margin-right: 4px;
         border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
     }
+    #workspace-menu::after { transition: transform var(--small) var(--in) }
     #workspace-menu[aria-expanded=true]::after { transform: rotate(225deg) }
     #workspace-menu[aria-expanded=false] + #workspace-actions { display: none; opacity: 0 }
-    #workspace-menu[aria-expanded=true] + #workspace-actions { animation: enter var(--panel-time) var(--in) }
+    #workspace-menu[aria-expanded=true] + #workspace-actions {
+        transition: opacity var(--panel-time) var(--in), translate var(--panel-time) var(--in);
+    }
+    @starting-style {
+        #workspace-menu[aria-expanded=true] + #workspace-actions { opacity: 0; translate: 0 calc(-1 * var(--lift)) }
+    }
     #workspace-actions { transition: opacity var(--exit) var(--out), display var(--exit) allow-discrete }
     .dashboard .main-container { row-gap: 12px }
     .dashboard .account { padding-bottom: 10px }

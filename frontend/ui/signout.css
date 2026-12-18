@@ -11,15 +11,21 @@ html:has(#signout[open]) { overflow: hidden; }
     color: var(--ink);
     box-shadow: 0 16px 48px #06193233;
     overscroll-behavior: contain;
-    --offset: 10px;
+    transition: opacity var(--panel-time) var(--in), transform var(--panel-time) var(--in);
 }
-#signout::backdrop { background: rgb(5 21 40 / 62%); --offset: 0px; }
-#signout[open], #signout[open]::backdrop { animation: signout-show var(--panel-time) var(--in); }
-#signout.closing, #signout.closing::backdrop { animation: signout-hide var(--exit) var(--out) forwards; }
-@keyframes signout-show { from { opacity: 0; transform: translateY(var(--offset)); } }
-@keyframes signout-hide { to { opacity: 0; transform: translateY(var(--offset)); } }
-@media (prefers-reduced-motion: reduce) {
-    #signout { --offset: 0px; --panel-time: 100ms; --exit: 70ms; }
+#signout::backdrop {
+    background: rgb(5 21 40 / 62%);
+    transition: opacity var(--panel-time) var(--in);
+}
+#signout.closing, #signout.closing::backdrop {
+    opacity: 0;
+    transition-duration: var(--exit);
+    transition-timing-function: var(--out);
+}
+#signout.closing { transform: translateY(var(--lift)) }
+@starting-style {
+    #signout[open] { opacity: 0; transform: translateY(var(--panel-start)) }
+    #signout[open]::backdrop { opacity: 0 }
 }
 #signout .signout-body { padding: clamp(20px, 5vw, 28px); }
 #signout .signout-portal {
