@@ -407,3 +407,26 @@ html:is(.dark,.contrast) .dashboard .modal-overlay, html:is(.dark,.contrast) .da
 
 .dashboard .stats-grid-compact .kpi-num { width: fit-content }
 .dashboard .stats-grid-compact :is(#statResolvedNum,#statResolved) { padding-inline: 8px }
+
+/* Proof and citizen handoff are deliberately separate from the completion badge. */
+.dashboard .work-confirm {
+    margin-block: 16px; padding: 16px; border: 1px solid var(--line);
+    background: var(--tint); border-radius: var(--panel-radius);
+    display: grid; gap: 10px; min-width: 0; color: var(--ink);
+}
+.dashboard .work-confirm h3 { margin: 0; font-size: 1.05rem; color: var(--navy) }
+.dashboard .work-confirm .code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+.dashboard .work-confirm code { font-size: 1.35rem; font-weight: 700; letter-spacing: .14em }
+.dashboard .work-confirm label { font-weight: 650 }
+.dashboard .work-confirm .code-row input {
+    font-size: 1rem; font-variant-numeric: tabular-nums; letter-spacing: .14em;
+    flex: 1 1 9rem; width: 100%; min-width: 0; min-height: 48px;
+}
+.dashboard .work-confirm a { display: inline-flex; min-height: 48px; align-items: center }
+.dashboard .work-confirm [role=alert]:empty, #workUpdate:empty { display: none }
+.dashboard .work-confirm [role=alert] { color: var(--danger, #b42318); font-weight: 600 }
+.dashboard .proof-hint, #workUpdate { margin-block: 12px }
+#workUpdate { border-inline-start: 4px solid var(--resolved); padding: 12px; background: var(--tint) }
+@media (max-width: 480px) {
+    .dashboard .work-confirm .code-row button { flex-basis: 100% }
+}

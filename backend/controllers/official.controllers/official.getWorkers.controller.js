@@ -1,3 +1,4 @@
+const { changeWorkOrder, requireState, resetProof } = require('../../utils/workOrder');
 const db = require('../../database/dbConnect');
 
 /**
@@ -127,48 +128,24 @@ const assignWorker = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Worker belongs to a different department.' });
         }
 
-        // Check if an assignment already exists for this complaint
-        const [existingAssignments] = await db.promise().query(
-            'SELECT assignment_id, worker_id, status FROM assignment WHERE complaint_id = ?',
-            [complaint_id]
-        );
-
-        if (existingAssignments && existingAssignments.length > 0) {
-            const current = existingAssignments[0];
-            if (Number(current.worker_id) === Number(worker_id) && current.status === 'in-progress') {
-                return res.status(200).json({
-                    success: true,
-                    message: `${worker.First_name} ${worker.Last_name} is already assigned to this task.`
-                });
+        return changeWorkOrder(res, complaint_id, async (tx, complaint, assignment) => {
+            requireState(!complaint.department_id || String(complaint.department_id) === String(departmentId),
+                'This complaint belongs to another department.', 403);
+            requireState(['reported','in-progress'].includes(complaint.status), 'This complaint is closed.');
+            if (assignment && String(assignment.worker_id) === String(worker_id) && assignment.status === 'in-progress') {
+                return {message:'This worker is already assigned.'};
             }
-
-            // Update existing assignment record to point to new worker
-            await db.promise().query(
-                `UPDATE assignment 
-                 SET worker_id = ?, official_id = ?, status = 'in-progress', assigned_date = CURRENT_TIMESTAMP 
-                 WHERE complaint_id = ?`,
-                [worker_id, officialId, complaint_id]
-            );
-        } else {
-            // Create new assignment record
-            await db.promise().query(
-                `INSERT INTO assignment (complaint_id, official_id, worker_id, status, assigned_date) 
-                 VALUES (?, ?, ?, 'in-progress', CURRENT_TIMESTAMP)`,
-                [complaint_id, officialId, worker_id]
-            );
-        }
-
-        // Ensure complaint status is in-progress
-        await db.promise().query(
-            `UPDATE Complaint SET status = 'in-progress', updated_at = CURRENT_TIMESTAMP WHERE complaint_id = ?`,
-            [complaint_id]
-        );
-
-        console.log(`✅ Official #${officialId} assigned Complaint #${complaint_id} to Worker #${worker_id} (${worker.First_name} ${worker.Last_name})`);
-
-        return res.status(200).json({
-            success: true,
-            message: `Task successfully assigned to ${worker.First_name} ${worker.Last_name}. Status updated to in-progress.`
+            if (assignment) {
+                await tx.query(`UPDATE assignment SET worker_id=?, official_id=?, status='in-progress',
+                    assigned_date=NOW() WHERE assignment_id=?`, [worker_id, officialId, assignment.assignment_id]);
+                await tx.query('UPDATE Worker_Rating SET confirmed=0, worker_id=? WHERE assignment_id=?',
+                    [worker_id, assignment.assignment_id]);
+            } else {
+                await tx.query(`INSERT INTO assignment (complaint_id, official_id, worker_id, status)
+                    VALUES (?, ?, ?, 'in-progress')`, [complaint_id, officialId, worker_id]);
+            }
+            await tx.query(`UPDATE Complaint SET status='in-progress', ${resetProof} WHERE complaint_id=?`, [complaint_id]);
+            return {message:'Worker assigned. Awaiting repair proof.'};
         });
     } catch (err) {
         console.error('Error in assignWorker:', err);
@@ -180,34 +157,13 @@ const assignWorker = async (req, res) => {
  * Mark a task / complaint completed from official portal
  */
 const completeTask = async (req, res) => {
-    try {
-        const { complaint_id } = req.body;
-        const officialId = req.user.official_id;
-
-        if (!complaint_id) {
-            return res.status(400).json({ success: false, message: 'Complaint ID is required.' });
-        }
-
-        // Mark any assignment for this complaint as done
-        await db.promise().query(
-            `UPDATE assignment SET status = 'done' WHERE complaint_id = ?`,
-            [complaint_id]
-        );
-
-        // Update complaint status to resolved
-        await db.promise().query(
-            `UPDATE Complaint SET status = 'resolved', resolved_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE complaint_id = ?`,
-            [complaint_id]
-        );
-
-        return res.status(200).json({
-            success: true,
-            message: 'Task marked as completed and complaint successfully resolved.'
-        });
-    } catch (err) {
-        console.error('Error completing task:', err);
-        return res.status(500).json({ success: false, message: 'Internal server error completing task' });
-    }
+    const {complaint_id} = req.body;
+    return changeWorkOrder(res, complaint_id, async (tx, complaint, assignment) => {
+        requireState(!assignment, 'The assigned worker must verify the citizen OTP.');
+        requireState(complaint.status === 'in-progress', 'This complaint is not in progress.');
+        await tx.query("UPDATE Complaint SET status='resolved', resolved_at=NOW() WHERE complaint_id=?", [complaint_id]);
+        return {message:'Complaint resolved.'};
+    });
 };
 
 /**
@@ -241,23 +197,13 @@ const rejectComplaint = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Cannot reject an already resolved complaint.' });
         }
 
-        // Close any active assignments
-        await db.promise().query(
-            `UPDATE assignment SET status = 'done' WHERE complaint_id = ?`,
-            [complaint_id]
-        );
-
-        // Update complaint to rejected
-        const updateQuery = `
-            UPDATE Complaint 
-            SET status = 'rejected', rejection_reason = ?, rejected_by = ?, rejected_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP 
-            WHERE complaint_id = ?
-        `;
-        await db.promise().query(updateQuery, [reason || 'Rejected by department official', officialId, complaint_id]);
-
-        return res.status(200).json({
-            success: true,
-            message: 'Complaint successfully rejected and logged with reason.'
+        return changeWorkOrder(res, complaint_id, async (tx, current, assignment) => {
+            requireState(current.status !== 'resolved', 'A resolved complaint cannot be rejected.');
+            if (assignment) await tx.query("UPDATE assignment SET status='done' WHERE assignment_id=?", [assignment.assignment_id]);
+            await tx.query(`UPDATE Complaint SET status='rejected', ${resetProof}, rejection_reason=?,
+                rejected_by=?, rejected_at=NOW() WHERE complaint_id=?`,
+                [reason || 'Rejected by department official', officialId, complaint_id]);
+            return {message:'Complaint rejected.'};
         });
     } catch (err) {
         console.error('Error rejecting complaint:', err);

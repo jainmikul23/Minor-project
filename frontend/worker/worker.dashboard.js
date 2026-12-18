@@ -4,6 +4,12 @@ let currentComplaint = null;
 document.addEventListener('DOMContentLoaded', () => {
     loadWorkerTasks();
     loadWorkerProfile();
+    window.watchWorkOrders?.(() => {
+        if (!document.querySelector('.work-confirm input:valid, .work-confirm button:disabled') &&
+            !Array.from(document.querySelectorAll('.work-confirm input')).some(input => input.value)) {
+            return loadWorkerTasks(true);
+        }
+    });
 
     const hash = window.location.hash.replace('#', '') || 'tasks';
     switchWorkerTab(hash);
@@ -25,11 +31,13 @@ function capitalize(s) {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-async function loadWorkerTasks() {
+async function loadWorkerTasks(background = false) {
     try {
         const res = await fetch('/worker/api/tasks');
         if (res.ok) {
             const data = await res.json();
+            if (background && (document.activeElement?.matches('.work-confirm input') ||
+                JSON.stringify(data.tasks) === JSON.stringify(allTasks))) return;
             allTasks = data.tasks || [];
 
             document.getElementById('activeCountBadge').textContent = `${data.activeCount || 0} Active Orders`;
@@ -111,27 +119,27 @@ function renderActiveTasks(tasks) {
                     </div>
                 </div>
 
-                ${t.resolution_otp && !t.otp_verified_at ? `
-                    <div style="background: rgba(245, 158, 11, 0.1); border: 1.5px solid #f59e0b; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                        <div>
-                            <div style="font-weight: 700; color: #92400e; font-size: 13.5px;"><i class="fas fa-key"></i> On-Site Citizen OTP Verification</div>
-                            <div style="font-size: 12px; color: #b45309; margin-top: 2px;">Ask resident for their 6-digit confirmation code:</div>
+                ${t.otp_pending ? `
+                    <form class="work-confirm" onsubmit="event.preventDefault(); workerVerifyOTP(this, ${t.complaint_id})">
+                        <h3>Confirm work completion</h3>
+                        <p>Ask the citizen to inspect the repair and share the code from Track Complaint.</p>
+                        <label for="worker_otp_${t.complaint_id}">Citizen OTP</label>
+                        <div class="code-row">
+                            <input id="worker_otp_${t.complaint_id}" name="otp" type="text" inputmode="numeric"
+                                autocomplete="off" placeholder="6 digits" maxlength="6" pattern="[0-9]{6}" required
+                                aria-describedby="otp_error_${t.complaint_id}">
+                            <button type="submit" class="btn-work-action btn-work-primary">Verify OTP and complete</button>
                         </div>
-                        <div style="display: flex; gap: 8px; align-items: center;">
-                            <input type="text" id="worker_otp_${t.complaint_id}" placeholder="6-digit OTP" maxlength="6" style="width: 120px; padding: 6px 10px; border: 1.5px solid #cbd5e1; text-align: center; font-family: monospace; font-weight: 800; font-size: 15px; letter-spacing: 2px;">
-                            <button class="btn-work-action btn-work-primary" style="padding: 7px 14px; font-size: 12.5px; background: #f59e0b;" onclick="workerVerifyOTP(${t.complaint_id})">
-                                <i class="fas fa-check-double"></i> Verify & Close
-                            </button>
-                        </div>
-                    </div>
-                ` : ''}
+                        <p id="otp_error_${t.complaint_id}" role="alert"></p>
+                    </form>
+                ` : '<p class="proof-hint">Submit the repair photo to request a citizen OTP.</p>'}
 
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--border-color); padding-top: 14px;">
                     <a href="${mapsUrl}" target="_blank" class="btn-work-action btn-work-secondary">
                         <i class="fas fa-map-location-dot"></i> Navigate GPS
                     </a>
                     <button class="btn-work-action btn-work-primary" onclick="openProofModal(${t.complaint_id}, ${t.assignment_id})">
-                        <i class="fas fa-camera"></i> ${t.resolution_otp ? 'Update GPS Proof' : 'Complete & Upload GPS Proof'}
+                        <i class="fas fa-camera"></i> ${t.otp_pending ? 'Replace proof and renew OTP' : 'Upload repair proof'}
                     </button>
                 </div>
             </div>
@@ -152,13 +160,13 @@ function renderCompletedTasks(tasks) {
             <span style="font-size: 13px; font-weight: 700; color: #f59e0b; background: #fef3c7; padding: 4px 10px;">
                 ${t.rating} <i class="fas fa-star"></i> (${escapeHtml(t.review || 'Citizen review confirmed')})
             </span>
-        ` : '<span style="font-size: 12px; color: #64748b;">Citizen confirmation pending</span>';
+        ` : '<span style="font-size: 12px; color: #64748b;">No rating yet</span>';
 
         return `
             <div class="task-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                     <span style="font-weight: 700; color: var(--dark-gray);">Complaint #${t.complaint_id} - ${escapeHtml(t.category_name || 'Resolved')}</span>
-                    <span class="status-pill status-pill-resolved"><i class="fas fa-check-circle"></i> Completed</span>
+                    <span class="status-pill status-pill-resolved">${t.complaint_status === 'rejected' ? 'Rejected' : t.otp_verified_at ? 'Completed · OTP verified' : 'Completed'}</span>
                 </div>
                 <div style="font-size: 13px; color: var(--gray); margin-bottom: 12px;">
                     ${escapeHtml(t.description || '')}
@@ -276,8 +284,10 @@ async function submitProof() {
     formData.append('worker_notes', document.getElementById('proofNotes').value.trim());
 
     const btn = document.getElementById('btnSubmitProof');
+    if (btn.disabled) return;
+    const id = currentComplaint.complaint_id;
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting & Verifying GPS...';
+    btn.textContent = 'Submitting proof…';
 
     try {
         const res = await fetch('/worker/api/tasks/complete', {
@@ -288,9 +298,11 @@ async function submitProof() {
         const result = await res.json();
 
         if (res.ok) {
-            alert('Resolution proof verified! The issue is marked resolved and citizen will confirm.');
+            window.workOrderChanged?.();
             closeProofModal();
-            loadWorkerTasks();
+            document.getElementById('workUpdate').textContent = `Proof saved for #${id}. The citizen can now see a new OTP.`;
+            await loadWorkerTasks();
+            document.getElementById(`worker_otp_${id}`)?.focus();
         } else {
             alert('Submission error: ' + (result.error || 'Failed to complete task'));
         }
@@ -299,7 +311,7 @@ async function submitProof() {
         alert('An error occurred submitting the proof.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-check-circle"></i> Verify GPS & Mark Resolved';
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> Submit proof and request OTP';
     }
 }
 
@@ -325,29 +337,38 @@ async function loadWorkerProfile() {
     }
 }
 
-async function workerVerifyOTP(complaintId) {
-    const input = document.getElementById(`worker_otp_${complaintId}`);
-    if (!input || !input.value.trim()) {
-        alert('Please enter the 6-digit verification OTP provided by the resident.');
-        return;
-    }
-
+async function workerVerifyOTP(form, complaintId) {
+    const input = form.elements.otp;
+    const button = form.querySelector('button');
+    const error = form.querySelector('[role=alert]');
+    if (button.disabled || !form.reportValidity()) return;
+    button.disabled = true;
+    input.readOnly = true;
+    button.textContent = 'Verifying…';
+    error.textContent = '';
     try {
         const res = await fetch(`/worker/api/tasks/${complaintId}/verify-otp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ otp: input.value.trim() })
+            method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({otp:input.value})
         });
         const data = await res.json();
-        if (res.ok) {
-            alert('Resolution OTP verified! Task has been officially closed and recorded.');
-            loadWorkerTasks();
-        } else {
-            alert('Verification failed: ' + (data.error || 'Incorrect OTP code.'));
+        if (!res.ok || !data.success) {
+            error.textContent = data.error || 'Could not confirm the repair.';
+            input.select();
+            return;
         }
-    } catch (e) {
-        alert('Error verifying OTP. Please try again.');
+        window.workOrderChanged?.();
+        form.closest('.task-card').remove();
+        const update = document.getElementById('workUpdate');
+        update.textContent = `Complaint #${complaintId} resolved. Citizen OTP verified. See Work History for the record.`;
+        update.focus();
+        await Promise.all([loadWorkerTasks(), loadWorkerProfile()]);
+    } catch {
+        error.textContent = 'Could not confirm the result. Refresh your work orders before retrying.';
+    } finally {
+        input.readOnly = false;
+        button.disabled = false;
+        button.textContent = 'Verify OTP and complete';
     }
 }
 

@@ -1,3 +1,4 @@
+const { ownerView } = require('../../utils/workOrder');
  // below is complaint table structure
  //+---------------+-------------------------------------------+------+-----+-------------------+-----------------------------------------------+
 // | Field         | Type                                      | Null | Key | Default           | Extra                                         |
@@ -69,7 +70,9 @@ const trackUserComplain = (req, res) => {
         FROM Complaint c
         LEFT JOIN category cat ON c.category_id = cat.category_id
         LEFT JOIN Department d ON c.department_id = d.department_id
-        LEFT JOIN assignment a ON c.complaint_id = a.complaint_id
+        LEFT JOIN assignment a ON a.assignment_id = (
+            SELECT MAX(latest.assignment_id) FROM assignment latest WHERE latest.complaint_id = c.complaint_id
+        )
         LEFT JOIN Worker w ON a.worker_id = w.worker_id
         LEFT JOIN Worker_Rating wr ON a.assignment_id = wr.assignment_id
         WHERE c.user_id = ?
@@ -84,43 +87,13 @@ const trackUserComplain = (req, res) => {
         console.log("*****************");
         console.log(`Fetched ${results.length} complaints for user ${userId}`);
         console.log("*****************");
-        return res.status(200).json({ complaints: results });
+        return res.status(200).json({ complaints: results.map(ownerView) });
     });
 };
-// Endpoint to confirm completion and optionally set a flag (create or update Worker_Rating)
-const confirmCompletion = (req, res) => {
-    const userId = req.user.user_id;
-    const { assignment_id, complaint_id, confirmed } = req.body;
-
-    if (!complaint_id) {
-        return res.status(400).json({ message: 'complaint_id is required.' });
-    }
-
-    // Verify ownership: ensure complaint belongs to user
-    const verifyQuery = 'SELECT complaint_id FROM Complaint WHERE complaint_id = ? AND user_id = ?';
-    db.query(verifyQuery, [complaint_id, userId], (err, results) => {
-        if (err) {
-            console.error('Error verifying complaint ownership:', err);
-            return res.status(500).json({ message: 'Internal server error' });
-        }
-
-        if (results.length === 0) {
-            return res.status(403).json({ message: 'You are not authorized to confirm completion for this complaint.' });
-        }
-
-        const effectiveAssignmentId = assignment_id || complaint_id;
-
-        // Insert or update Worker_Rating to mark confirmed = 1 if confirmed
-        const upsertQuery = `INSERT INTO Worker_Rating (assignment_id, complaint_id, confirmed, created_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE confirmed = VALUES(confirmed)`;
-        db.query(upsertQuery, [effectiveAssignmentId, complaint_id, confirmed ? 1 : 0], (err) => {
-            if (err) {
-                console.error('Error creating/updating confirmation record:', err);
-                return res.status(500).json({ message: 'Internal server error' });
-            }
-            return res.status(200).json({ message: 'Confirmation recorded.' });
-        });
-    });
-};
+// Keep the legacy endpoint explicit for clients with an old dashboard open.
+const confirmCompletion = (req, res) => res.status(403).json({
+    success:false, message:'Only the assigned worker can confirm completion with your OTP.'
+});
 
 // Endpoint to submit rating for a worker (stores or updates Worker_Rating)
 const rateWorker = (req, res) => {
@@ -138,7 +111,10 @@ const rateWorker = (req, res) => {
     }
 
     // Verify ownership
-    const verifyQuery = 'SELECT c.complaint_id FROM Complaint c WHERE c.complaint_id = ? AND c.user_id = ?';
+    const verifyQuery = `SELECT a.assignment_id, a.worker_id FROM Complaint c
+        JOIN assignment a ON a.complaint_id = c.complaint_id
+        WHERE c.complaint_id = ? AND c.user_id = ? AND c.status='resolved' AND a.status='done'
+        ORDER BY a.assignment_id DESC LIMIT 1`;
     db.query(verifyQuery, [complaint_id, userId], (err, results) => {
         if (err) {
             console.error('Error verifying complaint ownership for rating:', err);
@@ -149,23 +125,17 @@ const rateWorker = (req, res) => {
             return res.status(403).json({ message: 'You are not authorized to rate this worker.' });
         }
         
-        const effectiveAssignmentId = assignment_id || complaint_id;
+        const effectiveAssignmentId = results[0].assignment_id;
+        const workerId = results[0].worker_id;
+        // Insert or update rating
+        const upsertRating = `INSERT INTO Worker_Rating (assignment_id, worker_id, complaint_id, rating, review, created_at) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE rating = VALUES(rating), review = VALUES(review), updated_at = NOW()`;
+        db.query(upsertRating, [effectiveAssignmentId, workerId, complaint_id, r, review || null], (err) => {
+            if (err) {
+                console.error('Error inserting/updating worker rating:', err);
+                return res.status(500).json({ message: 'Internal server error' });
+            }
 
-        // Get worker id from assignment if exists, otherwise fallback to worker 1
-        const getAssignmentQuery = 'SELECT worker_id FROM assignment WHERE (assignment_id = ? OR complaint_id = ?) LIMIT 1';
-        db.query(getAssignmentQuery, [effectiveAssignmentId, complaint_id], (err, assignRows) => {
-            const workerId = (assignRows && assignRows.length > 0) ? assignRows[0].worker_id : 1;
-
-            // Insert or update rating
-            const upsertRating = `INSERT INTO Worker_Rating (assignment_id, worker_id, complaint_id, rating, review, created_at) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE rating = VALUES(rating), review = VALUES(review), updated_at = NOW()`;
-            db.query(upsertRating, [effectiveAssignmentId, workerId, complaint_id, r, review || null], (err) => {
-                if (err) {
-                    console.error('Error inserting/updating worker rating:', err);
-                    return res.status(500).json({ message: 'Internal server error' });
-                }
-
-                return res.status(200).json({ message: 'Rating submitted. Thank you!' });
-            });
+            return res.status(200).json({ message: 'Rating submitted. Thank you!' });
         });
     });
 };

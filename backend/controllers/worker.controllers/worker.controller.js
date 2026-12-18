@@ -2,7 +2,9 @@ const db = require('../../database/dbConnect');
 const jwt = require('jsonwebtoken');
 const { calculateHaversineDistance, calculatePriorityScore } = require('../../utils/researchPaperCore');
 const { uploadOnCloudinary } = require('../../utils/cloudinary');
-const path = require('path');
+const { randomInt, randomUUID } = require('node:crypto');
+const path = require('node:path');
+const { changeWorkOrder, requireState, pending } = require('../../utils/workOrder');
 const fs = require('fs');
 
 // Render Worker Login Page
@@ -134,7 +136,10 @@ const getWorkerTasks = (req, res) => {
             c.proof_latitude,
             c.proof_longitude,
             c.proof_distance_meters,
-            c.resolution_otp,
+            (c.resolution_otp REGEXP '^[0-9]{6}$' AND c.otp_verified_at IS NULL
+                AND c.proof_submitted_at IS NOT NULL AND c.proof_imageUrl IS NOT NULL
+                AND c.proof_submitted_by = a.worker_id AND a.status = 'in-progress'
+                AND c.status = 'in-progress' AND c.resolved_at IS NULL) AS otp_pending,
             c.otp_verified_at,
             c.created_at,
             d.Name AS department_name,
@@ -151,8 +156,9 @@ const getWorkerTasks = (req, res) => {
         LEFT JOIN Department d ON c.department_id = d.department_id
         LEFT JOIN category cat ON c.category_id = cat.category_id
         LEFT JOIN User u ON c.user_id = u.user_id
-        LEFT JOIN Worker_Rating wr ON c.complaint_id = wr.complaint_id
-        WHERE a.worker_id = ?
+        LEFT JOIN Worker_Rating wr ON a.assignment_id = wr.assignment_id
+        WHERE a.worker_id = ? AND a.assignment_id =
+            (SELECT MAX(latest.assignment_id) FROM assignment latest WHERE latest.complaint_id = a.complaint_id)
         ORDER BY 
             CASE WHEN a.status = 'in-progress' THEN 0 ELSE 1 END,
             c.priority_score DESC,
@@ -178,6 +184,8 @@ const getWorkerTasks = (req, res) => {
 
             return {
                 ...task,
+                complaint_status: task.assignment_status === 'in-progress' && task.complaint_status === 'resolved'
+                    && !task.otp_verified_at ? 'in-progress' : task.complaint_status,
                 live_priority_score: priorityResult.score,
                 priority_breakdown: priorityResult.breakdown
             };
@@ -198,216 +206,120 @@ const getWorkerTasks = (req, res) => {
     });
 };
 
-// Start a Task (mark in-progress)
-const startTask = (req, res) => {
-    const { assignment_id, complaint_id } = req.body;
-    const workerId = req.worker.worker_id;
-
-    if (!assignment_id && !complaint_id) {
-        return res.status(400).json({ success: false, error: 'Assignment ID or Complaint ID is required.' });
+// Starting work must not reopen a closed ticket or update another worker's ticket.
+const startTask = async (req, res) => {
+    const {assignment_id, complaint_id} = req.body;
+    let id = complaint_id;
+    if (!id && assignment_id) {
+        try {
+            const [[row]] = await db.promise().query(
+                'SELECT complaint_id FROM assignment WHERE assignment_id = ? AND worker_id = ?',
+                [assignment_id, req.worker.worker_id]);
+            id = row?.complaint_id;
+        } catch {
+            return res.status(500).json({success:false, error:'Unable to find the work order.'});
+        }
     }
-
-    const updateAssign = `
-        UPDATE assignment 
-        SET status = 'in-progress' 
-        WHERE (assignment_id = ? OR complaint_id = ?) AND worker_id = ?
-    `;
-
-    db.query(updateAssign, [assignment_id || 0, complaint_id || 0, workerId], (err) => {
-        if (err) {
-            console.error('Error starting task:', err);
-            return res.status(500).json({ success: false, error: 'Database error starting task' });
-        }
-
-        if (complaint_id) {
-            db.query("UPDATE Complaint SET status = 'in-progress' WHERE complaint_id = ?", [complaint_id], () => {});
-        }
-
-        res.status(200).json({ success: true, message: 'Task marked in-progress. Safe work execution!' });
+    return changeWorkOrder(res, id, async (tx, complaint, assignment) => {
+        requireAssigned(req, complaint, assignment);
+        requireState(complaint.status !== 'resolved', 'Upload fresh proof to request a new citizen OTP.');
+        await tx.query("UPDATE Complaint SET status = 'in-progress' WHERE complaint_id = ?", [id]);
+        return {message:'Task marked in progress.'};
     });
 };
 
-// Complete Task with GPS-Bounded Proof of Resolution (Section V-E of Research Paper)
+function requireAssigned(req, complaint, assignment) {
+    requireState(assignment && String(assignment.worker_id) === String(req.worker.worker_id) &&
+        (!req.body.assignment_id || String(req.body.assignment_id) === String(assignment.assignment_id)),
+        'This work order is not assigned to you.', 403);
+    requireState(assignment.status === 'in-progress' && !complaint.otp_verified_at &&
+        (['reported','in-progress'].includes(complaint.status) ||
+         (complaint.status === 'resolved' && complaint.proof_submitted_at)),
+        'This work order is no longer open.');
+}
+
 const completeTaskWithGPSProof = async (req, res) => {
-    try {
-        const { assignment_id, complaint_id, latitude, longitude, worker_notes } = req.body;
-        const workerId = req.worker.worker_id;
-
-        if (!complaint_id) {
-            return res.status(400).json({ success: false, error: 'Complaint ID is required' });
-        }
-
-        // Fetch original complaint coordinates
-        const [complaintRows] = await db.promise().query(
-            'SELECT complaint_id, latitude, longitude, status, Address_Line FROM Complaint WHERE complaint_id = ?',
-            [complaint_id]
-        );
-
-        if (!complaintRows || complaintRows.length === 0) {
-            return res.status(404).json({ success: false, error: 'Complaint not found' });
-        }
-
-        const complaint = complaintRows[0];
-
-        // Compute GPS Distance between Worker Resolution Fix and Original Complaint Location
-        let distanceMeters = null;
-        let isWithinPermittedRadius = true;
-
-        if (latitude && longitude && complaint.latitude && complaint.longitude) {
-            distanceMeters = calculateHaversineDistance(latitude, longitude, complaint.latitude, complaint.longitude);
-            // Configurable 150m radius limit (Section V-E: GPS-bounded proof)
-            if (distanceMeters !== null && distanceMeters > 300) {
-                // If over 300m away, flag warning but allow submission with distance logged
-                console.warn(`⚠️ GPS warning: Resolution proof uploaded ${Math.round(distanceMeters)}m from complaint location`);
-            }
-        }
-
-        // Handle Photo Upload
-        let proofImageUrl = null;
-
-        if (req.file) {
-            try {
-                const cloudResult = await uploadOnCloudinary(req.file);
-                if (cloudResult && cloudResult.secure_url) {
-                    proofImageUrl = cloudResult.secure_url;
-                }
-            } catch (cloudErr) {
-                console.warn('Cloudinary upload fallback to local temp:', cloudErr.message);
-                proofImageUrl = `/temp/${req.file.filename}`;
-            }
-        } else if (req.body.proof_image_url) {
-            proofImageUrl = req.body.proof_image_url;
-        }
-
-        // Retrieve existing OTP or generate 6-digit OTP for Citizen Verification (Research Paper Section V-E)
-        const [existingRows] = await db.promise().query('SELECT resolution_otp FROM Complaint WHERE complaint_id = ?', [complaint_id]);
-        const resolutionOtp = (existingRows && existingRows[0] && existingRows[0].resolution_otp) 
-            ? existingRows[0].resolution_otp 
-            : Math.floor(100000 + Math.random() * 900000).toString();
-
-        // Update Assignment to 'in-progress' awaiting OTP verification (or 'done' once verified)
-        await db.promise().query(
-            "UPDATE assignment SET status = 'in-progress' WHERE complaint_id = ? AND worker_id = ?",
-            [complaint_id, workerId]
-        );
-
-        // Update Complaint to 'resolved' with GPS-bounded proof metadata and OTP
-        const updateComplaintSql = `
-            UPDATE Complaint 
-            SET status = 'resolved',
-                resolution_otp = COALESCE(resolution_otp, ?),
-                proof_imageUrl = ?,
-                proof_latitude = ?,
-                proof_longitude = ?,
-                proof_distance_meters = ?,
-                proof_submitted_at = NOW(),
-                proof_submitted_by = ?,
-                resolved_at = NOW()
-            WHERE complaint_id = ?
-        `;
-
-        await db.promise().query(updateComplaintSql, [
-            resolutionOtp,
-            proofImageUrl,
-            latitude || null,
-            longitude || null,
-            distanceMeters ? Math.round(distanceMeters) : null,
-            workerId,
-            complaint_id
-        ]);
-
-        // Ensure Worker_Rating row exists for citizen review
-        const upsertRating = `
-            INSERT INTO Worker_Rating (assignment_id, worker_id, complaint_id, confirmed)
-            VALUES (?, ?, ?, 0)
-            ON DUPLICATE KEY UPDATE worker_id = VALUES(worker_id)
-        `;
-        await db.promise().query(upsertRating, [assignment_id || complaint_id, workerId, complaint_id]);
-
-        console.log(`✅ Task resolution proof uploaded by worker ${workerId} for complaint #${complaint_id}. Distance: ${distanceMeters ? Math.round(distanceMeters) + 'm' : 'N/A'}. Verification OTP: ${resolutionOtp}`);
-
-        return res.status(200).json({
-            success: true,
-            message: 'Resolution proof submitted! Citizen has been provided with a 6-digit OTP to verify on-site completion.',
-            distance_meters: distanceMeters ? Math.round(distanceMeters) : null,
-            proof_imageUrl: proofImageUrl,
-            resolution_otp: resolutionOtp,
-            requires_otp: true
-        });
-    } catch (err) {
-        console.error('Error completing task with GPS proof:', err);
-        return res.status(500).json({ success: false, error: 'Server error while submitting resolution proof' });
+    const {complaint_id, latitude, longitude} = req.body;
+    const workerId = req.worker.worker_id;
+    if (!req.file) return res.status(400).json({success:false, error:'Upload a repair photo first.'});
+    if (!['string','number'].includes(typeof complaint_id) || !/^[1-9]\d*$/.test(complaint_id)) {
+        if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({success:false, error:'Invalid complaint ID.'});
     }
+    // Avoid holding a database lock during an upload. Recheck ownership under
+    // lock afterwards in case an official reassigned the task in the meantime.
+    let proof;
+    try {
+        const [[active]] = await db.promise().query(
+            `SELECT assignment_id, worker_id, status FROM assignment WHERE complaint_id = ?
+             ORDER BY assignment_id DESC LIMIT 1`, [complaint_id]);
+        if (!active || active.status !== 'in-progress' || String(active.worker_id) !== String(workerId)) {
+            if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
+            return res.status(403).json({success:false, error:'This work order is not active for you.'});
+        }
+        if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+            proof = (await uploadOnCloudinary(req.file))?.secure_url;
+        } else if (req.file.filename && req.file.path && fs.existsSync(req.file.path)) {
+            // The existing multer disk store serves files from public/temp.
+            const extension = path.extname(req.file.filename).toLowerCase();
+            if (!/^\.(jpe?g|png|webp|gif)$/.test(extension)) throw new Error('Invalid photo');
+            const filename = randomUUID() + extension;
+            await fs.promises.rename(req.file.path, path.join(path.dirname(req.file.path), filename));
+            proof = '/temp/' + filename;
+        }
+        if (!proof || proof.length > 255) throw new Error('Photo unavailable');
+    } catch {
+        if (req.file.path) await fs.promises.unlink(req.file.path).catch(() => {});
+        return res.status(503).json({success:false, error:'Could not save the repair photo. Please retry.'});
+    }
+    return changeWorkOrder(res, complaint_id, async (tx, complaint, assignment) => {
+        requireAssigned(req, complaint, assignment);
+        const distance = latitude && longitude && complaint.latitude && complaint.longitude
+            ? calculateHaversineDistance(latitude, longitude, complaint.latitude, complaint.longitude) : null;
+        const metres = Number.isFinite(distance) ? Math.round(distance) : null;
+        if (metres > 300) console.warn(`Repair proof is ${metres}m from the complaint location.`);
+        let code;
+        do { code = String(randomInt(100000, 1000000)); } while (code === complaint.resolution_otp);
+        await tx.query(`UPDATE Complaint SET status='in-progress', resolved_at=NULL, otp_verified_at=NULL,
+            resolution_otp=?, proof_imageUrl=?, proof_latitude=?, proof_longitude=?, proof_distance_meters=?,
+            proof_submitted_at=NOW(), proof_submitted_by=? WHERE complaint_id=?`,
+            [code, proof, latitude || null, longitude || null, metres, workerId, complaint_id]);
+        await tx.query(`INSERT INTO Worker_Rating (assignment_id, worker_id, complaint_id, confirmed)
+            VALUES (?, ?, ?, 0) ON DUPLICATE KEY UPDATE worker_id=VALUES(worker_id), confirmed=0`,
+            [assignment.assignment_id, workerId, complaint_id]);
+        return {message:'Proof saved. Ask the citizen to inspect the work and share their new OTP.',
+            distance_meters:metres, proof_imageUrl:proof, requires_otp:true};
+    });
 };
 
-// Verify Citizen OTP to Officially Close Complaint (Section V-E)
-const verifyResolutionOTP = async (req, res) => {
-    try {
-        const complaintId = req.params.id || req.body.complaint_id;
-        const { otp } = req.body;
-
-        if (!complaintId || !otp) {
-            return res.status(400).json({ success: false, error: 'Complaint ID and 6-digit OTP are required.' });
+// Limit retries per worker and complaint without persisting the code in logs.
+const attempts = new Map();
+const verifyResolutionOTP = (req, res) => {
+    const id = req.params.id || req.body.complaint_id;
+    const otp = typeof req.body.otp === 'string' ? req.body.otp.trim() : '';
+    if (!/^\d{6}$/.test(otp)) return res.status(400).json({success:false, error:'Enter the six-digit citizen OTP.'});
+    return changeWorkOrder(res, id, async (tx, complaint, assignment) => {
+        requireAssigned(req, complaint, assignment);
+        requireState(pending({...complaint, worker_id:assignment.worker_id, assignment_status:assignment.status}),
+            'Submit repair proof before verifying the OTP.');
+        const key = assignment.worker_id + ':' + complaint.complaint_id;
+        const failures = attempts.get(key) || 0;
+        requireState(failures < 5, 'Too many attempts. Try again in five minutes.', 429);
+        if (String(complaint.resolution_otp) !== otp) {
+            if (!failures) setTimeout(() => attempts.delete(key), 300000).unref();
+            attempts.set(key, failures + 1);
+            requireState(false, 'Incorrect OTP. Ask the citizen for the latest code.', 400);
         }
-
-        const [rows] = await db.promise().query(
-            'SELECT complaint_id, user_id, resolution_otp, status FROM Complaint WHERE complaint_id = ?',
-            [complaintId]
-        );
-
-        if (!rows || rows.length === 0) {
-            return res.status(404).json({ success: false, error: 'Complaint not found.' });
-        }
-
-        const complaint = rows[0];
-
-        // Check if OTP matches
-        if (complaint.resolution_otp && complaint.resolution_otp.trim() === otp.trim()) {
-            await db.promise().query(
-                `UPDATE Complaint 
-                 SET status = 'resolved', 
-                     otp_verified_at = NOW() 
-                 WHERE complaint_id = ?`,
-                [complaintId]
-            );
-
-            // Mark assignment done
-            await db.promise().query(
-                "UPDATE assignment SET status = 'done' WHERE complaint_id = ?",
-                [complaintId]
-            );
-
-            // Mark worker rating confirmed
-            await db.promise().query(
-                "UPDATE Worker_Rating SET confirmed = 1 WHERE complaint_id = ?",
-                [complaintId]
-            );
-
-            // Increment citizen good_reports for verified issue resolution
-            if (complaint.user_id) {
-                await db.promise().query(
-                    "UPDATE User SET good_reports = good_reports + 1 WHERE user_id = ?",
-                    [complaint.user_id]
-                );
-            }
-
-            console.log(`✅ OTP verified for complaint #${complaintId}. Work officially confirmed.`);
-
-            return res.status(200).json({
-                success: true,
-                message: 'OTP verified successfully! Resolution officially confirmed and closed.',
-                complaint_id: complaintId
-            });
-        } else {
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid OTP. Please check the 6-digit verification code with the resident.'
-            });
-        }
-    } catch (err) {
-        console.error('Error verifying resolution OTP:', err);
-        return res.status(500).json({ success: false, error: 'Server error verifying OTP' });
-    }
+        await tx.query(`UPDATE Complaint SET status='resolved', resolved_at=NOW(),
+            otp_verified_at=NOW(), resolution_otp=NULL WHERE complaint_id=?`, [id]);
+        await tx.query("UPDATE assignment SET status='done' WHERE assignment_id=?", [assignment.assignment_id]);
+        await tx.query(`INSERT INTO Worker_Rating (assignment_id, worker_id, complaint_id, confirmed)
+            VALUES (?, ?, ?, 1) ON DUPLICATE KEY UPDATE worker_id=VALUES(worker_id), confirmed=1`,
+            [assignment.assignment_id, assignment.worker_id, id]);
+        await tx.query('UPDATE User SET good_reports=COALESCE(good_reports,0)+1 WHERE user_id=?', [complaint.user_id]);
+        attempts.delete(key);
+        return {message:'Citizen OTP verified. Work completed.', complaint_id:id, status:'resolved'};
+    });
 };
 
 // Get Worker Profile & Performance Stats

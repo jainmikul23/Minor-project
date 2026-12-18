@@ -14,7 +14,9 @@ function getAuthHeaders(extraHeaders = {}) {
     return headers;
 }
 
-async function loadStaffData() {
+window.watchWorkOrders?.(() => loadStaffData(true));
+
+async function loadStaffData(background = false) {
     console.log("Loading staff data...");
     const container = document.getElementById('mainContent');
 
@@ -30,7 +32,7 @@ async function loadStaffData() {
             return;
         }
         const response = await resp.json();
-        console.log('Full response from backend:', response);
+        if (background && JSON.stringify(response.profile) === JSON.stringify(allComplaints)) return;
 
         if (response.official || (response.profile && response.profile.length > 0)) {
             fullUserData = response.official || response.profile[0] || {};
@@ -59,6 +61,7 @@ async function loadStaffData() {
         }
     }
     catch (error) {
+        if (background) return;
         console.error('Error fetching staff profile data:', error);
         container.innerHTML = `
             <div style="padding: 40px; text-align: center; color: #ef4444;">
@@ -136,7 +139,7 @@ function displayComplaints() {
         displayList = validComplaints.filter(c =>
             c.proof_imageUrl ||
             (c.proof_distance_meters !== null && c.proof_distance_meters !== undefined) ||
-            c.resolution_otp ||
+            c.otp_pending ||
             c.otp_verified_at ||
             c.status === 'resolved' ||
             c.status === 'in-progress'
@@ -278,9 +281,9 @@ function displayComplaints() {
                     <span class="status-pill status-pill-resolved" style="font-size: 11px;">
                         <i class="fas fa-check-double"></i> OTP Verified
                     </span>
-                ` : complaint.resolution_otp ? `
+                ` : complaint.otp_pending ? `
                     <span class="status-pill status-pill-in-progress" style="font-size: 11px;">
-                        <i class="fas fa-key"></i> OTP: ${complaint.resolution_otp}
+                        <i class="fas fa-key"></i> Awaiting citizen OTP
                     </span>
                 ` : '';
 
@@ -327,9 +330,9 @@ function displayComplaints() {
                                 </button>
                             ` : ''}
                             ${complaint.status === 'in-progress' ? `
-                                <button class="btn-action-emerald" onclick="completeTask(${complaint.complaint_id})" title="Mark task resolved">
+                                ${!complaint.assignment_id ? `<button class="btn-action-emerald" onclick="completeTask(${complaint.complaint_id})" title="Mark task resolved">
                                     <i class="fas fa-check-double"></i> Resolve
-                                </button>
+                                </button>` : ''}
                                 <button class="btn-action-primary" onclick="startTask(${complaint.complaint_id})" title="Reassign field worker">
                                     <i class="fas fa-sync-alt"></i> Reassign
                                 </button>
@@ -420,7 +423,7 @@ window.submitReject = async function (complaintId) {
     }
 };
 
-document.addEventListener('DOMContentLoaded', loadStaffData);
+document.addEventListener('DOMContentLoaded', () => loadStaffData());
 
 function setActiveNavItem(activeItem) {
     document.querySelectorAll('.rail-nav-item, .nav-item').forEach(item => {
@@ -720,8 +723,8 @@ window.viewTask = function(taskId) {
                         </div>
                         <div>
                             <span style="color: #64748b; font-size: 0.75rem; display: block;">Resident OTP:</span>
-                            <strong style="color: ${complaint.otp_verified_at ? '#059669' : complaint.resolution_otp ? '#b45309' : '#64748b'};">
-                                ${complaint.otp_verified_at ? 'Verified (' + (complaint.resolution_otp || '') + ')' : complaint.resolution_otp ? '' + complaint.resolution_otp + ' (Pending)' : 'Not Issued'}
+                            <strong style="color: ${complaint.otp_verified_at ? '#059669' : complaint.otp_pending ? '#b45309' : '#64748b'};">
+                                ${complaint.otp_verified_at ? 'Verified' : complaint.otp_pending ? 'Awaiting citizen OTP' : 'Not issued'}
                             </strong>
                         </div>
                         <div>
@@ -865,7 +868,7 @@ window.viewTask = function(taskId) {
                             <i class="fas fa-ban"></i> Reject
                         </button>
                     ` : ''}
-                    ${complaint.status === 'in-progress' ? `
+                    ${complaint.status === 'in-progress' && !complaint.assignment_id ? `
                         <button onclick="portalMotion.dismiss(document.getElementById('task-detail-modal')); completeTask(${complaint.complaint_id});"
                                 class="btn-action-emerald" style="flex: 1;">
                             <i class="fas fa-check-double"></i> Mark Resolved
@@ -977,7 +980,7 @@ async function loadWorkHistory() {
                                 <div>
                                     <small style="color: #64748b; display: block;">OTP Status:</small>
                                     <strong style="color: ${complaint.otp_verified_at ? '#059669' : '#b45309'};">
-                                        ${complaint.otp_verified_at ? 'Verified' : (complaint.resolution_otp ? 'Code: ' + complaint.resolution_otp : 'Pending')}
+                                        ${complaint.otp_verified_at ? 'Verified' : (complaint.otp_pending ? 'Awaiting citizen OTP' : 'Not issued')}
                                     </strong>
                                 </div>
                             </div>

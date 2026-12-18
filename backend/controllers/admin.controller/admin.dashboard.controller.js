@@ -1,3 +1,4 @@
+const { changeWorkOrder, requireState, resetProof, staffView } = require('../../utils/workOrder');
 const db = require('../../database/dbConnect');
 const { computeEquityWardAnalytics } = require('../../utils/researchPaperCore');
 
@@ -147,10 +148,12 @@ const getAdminComplaints = (req, res) => {
         LEFT JOIN Department d ON c.department_id = d.department_id
         LEFT JOIN category cat ON c.category_id = cat.category_id
         LEFT JOIN User u ON c.user_id = u.user_id
-        LEFT JOIN assignment a ON c.complaint_id = a.complaint_id AND a.status = 'in-progress'
+        LEFT JOIN assignment a ON a.assignment_id = (
+            SELECT MAX(latest.assignment_id) FROM assignment latest WHERE latest.complaint_id = c.complaint_id
+        )
         LEFT JOIN Worker w ON a.worker_id = w.worker_id
         LEFT JOIN Official o ON a.official_id = o.official_id
-        LEFT JOIN Worker_Rating wr ON c.complaint_id = wr.complaint_id
+        LEFT JOIN Worker_Rating wr ON a.assignment_id = wr.assignment_id
         WHERE 1=1
     `;
 
@@ -187,7 +190,7 @@ const getAdminComplaints = (req, res) => {
             console.error('Error fetching admin complaints:', err);
             return res.status(500).json({ success: false, error: 'Database error fetching complaints' });
         }
-        res.status(200).json({ success: true, complaints: results });
+        res.status(200).json({ success: true, complaints: results.map(staffView) });
     });
 };
 
@@ -225,34 +228,37 @@ const updateComplaintStatus = (req, res) => {
         return res.status(400).json({ success: false, error: 'No fields provided to update' });
     }
 
-    params.push(complaintId);
-    const updateComplaintSql = `UPDATE Complaint SET ${updates.join(', ')} WHERE complaint_id = ?`;
-
-    db.query(updateComplaintSql, params, (err) => {
-        if (err) {
-            console.error('Error updating complaint status:', err);
-            return res.status(500).json({ success: false, error: 'Database error updating complaint' });
-        }
-
-        // If status resolved, update active assignment to done
+    return changeWorkOrder(res, complaintId, async (tx, complaint, assignment) => {
+        if (status) requireState(['reported','in-progress','resolved','rejected'].includes(status), 'Invalid status.', 400);
+        const reassign = worker_id && String(worker_id) !== String(assignment?.worker_id);
         if (status === 'resolved') {
-            db.query('UPDATE assignment SET status = "done" WHERE complaint_id = ?', [complaintId], () => {});
+            requireState(!reassign && (!assignment || (assignment.status === 'done' && complaint.status === 'resolved')),
+                'The assigned worker must verify the citizen OTP.');
+            updates.push('resolved_at=COALESCE(resolved_at,NOW())');
         }
-
-        // If assigning a worker
-        if (worker_id) {
-            const assignSql = `
-                INSERT INTO assignment (complaint_id, official_id, worker_id, status)
-                VALUES (?, 1, ?, 'in-progress')
-                ON DUPLICATE KEY UPDATE worker_id = VALUES(worker_id), status = 'in-progress'
-            `;
-            db.query(assignSql, [complaintId, worker_id], (assignErr) => {
-                if (assignErr) console.warn('Warning updating assignment:', assignErr.message);
-                return res.status(200).json({ success: true, message: 'Complaint status and worker assignment updated successfully' });
-            });
-        } else {
-            return res.status(200).json({ success: true, message: 'Complaint status updated successfully' });
+        if (reassign) {
+            requireState(status !== 'rejected', 'Cannot assign a rejected complaint.');
+            if (assignment) {
+                await tx.query("UPDATE assignment SET worker_id=?, assigned_date=NOW() WHERE assignment_id=?",
+                    [worker_id, assignment.assignment_id]);
+            } else {
+                await tx.query("INSERT INTO assignment (complaint_id,official_id,worker_id,status) VALUES (?,1,?,'in-progress')",
+                    [complaintId, worker_id]);
+            }
+            updates.push("status='in-progress'");
         }
+        if (reassign || (status && status !== complaint.status && status !== 'resolved')) {
+            updates.push(resetProof);
+            if (assignment) {
+                await tx.query('UPDATE assignment SET status=? WHERE assignment_id=?',
+                    [status === 'rejected' ? 'done' : 'in-progress', assignment.assignment_id]);
+                await tx.query('UPDATE Worker_Rating SET confirmed=0,worker_id=? WHERE assignment_id=?',
+                    [worker_id || assignment.worker_id, assignment.assignment_id]);
+            }
+        }
+        if (updates.length) await tx.query(`UPDATE Complaint SET ${updates.join(', ')} WHERE complaint_id=?`,
+            [...params, complaintId]);
+        return {message:'Complaint updated.'};
     });
 };
 

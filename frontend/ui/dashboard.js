@@ -180,3 +180,22 @@
         }
     });
 })();
+
+// Notify other open portals without sending the OTP or any complaint data.
+// Different devices refresh while visible, and immediately on returning.
+(() => {
+    const channel = window.BroadcastChannel && new BroadcastChannel('civic-work-orders');
+    window.workOrderChanged = () => channel?.postMessage('refresh');
+    window.watchWorkOrders = refresh => {
+        let busy = false;
+        async function check() {
+            if (busy || document.hidden || document.querySelector('.admin-modal-backdrop.open, .worker-modal-backdrop.open, .modal.open') ||
+                document.activeElement?.matches('input,textarea,select,[contenteditable]')) return;
+            busy = true;
+            try { await refresh(); } finally { busy = false; }
+        }
+        channel?.addEventListener('message', check);
+        document.addEventListener('visibilitychange', check);
+        setInterval(check, 20000);
+    };
+})();

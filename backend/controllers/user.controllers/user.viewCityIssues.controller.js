@@ -1,3 +1,4 @@
+const { staffView } = require('../../utils/workOrder');
 const db = require('../../database/dbConnect');
 
 const viewCityIssues = (req, res) => {
@@ -16,7 +17,7 @@ const viewCityIssues = (req, res) => {
             console.error('Error fetching city issues:', err);
             return res.status(500).json({ message: 'Internal server error' });
         }
-        return res.status(200).json({ cityIssues: results, city: userCity });
+        return res.status(200).json({ cityIssues: results.map(staffView), city: userCity });
     });
 };
 

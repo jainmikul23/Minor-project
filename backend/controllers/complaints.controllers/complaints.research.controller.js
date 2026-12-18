@@ -1,3 +1,4 @@
+const { changeWorkOrder, requireState, resetProof } = require('../../utils/workOrder');
 const db = require('../../database/dbConnect');
 const {
     calculateHaversineDistance,
@@ -128,26 +129,12 @@ const confirmCommunityValidation = async (req, res) => {
 
 // 3. Citizen Reopen Grievance with Ageing Penalty (Section V-E)
 const reopenComplaint = async (req, res) => {
-    try {
-        const complaintId = req.params.id;
-        const userId = req.user.user_id;
-        const { reopen_reason } = req.body;
-
-        const [complaints] = await db.promise().query(
-            'SELECT complaint_id, user_id, category_id, status, reopened_count, confirmations_count, duplicates_count, is_sensitive_zone, created_at FROM Complaint WHERE complaint_id = ?',
-            [complaintId]
-        );
-
-        if (!complaints || complaints.length === 0) {
-            return res.status(404).json({ success: false, error: 'Complaint not found' });
-        }
-
-        const complaint = complaints[0];
-
-        if (complaint.user_id !== userId) {
-            return res.status(403).json({ success: false, error: 'Only the original reporting citizen can reopen this issue.' });
-        }
-
+    const complaintId = req.params.id;
+    const {reopen_reason} = req.body;
+    return changeWorkOrder(res, complaintId, async (tx, complaint, assignment) => {
+        requireState(String(complaint.user_id) === String(req.user.user_id), 'Only the reporting citizen can reopen this issue.', 403);
+        requireState(complaint.status === 'resolved' || (complaint.status === 'in-progress' && complaint.proof_submitted_at),
+            'This complaint is already open.');
         const newReopenedCount = (complaint.reopened_count || 0) + 1;
 
         // Reopened ticket returns to queue with elevated priority
@@ -160,9 +147,9 @@ const reopenComplaint = async (req, res) => {
             is_sensitive_zone: 1
         });
 
-        await db.promise().query(`
-            UPDATE Complaint 
-            SET status = 'in-progress',
+        await tx.query(`
+            UPDATE Complaint
+            SET status = 'in-progress', ${resetProof},
                 reopened_count = ?,
                 priority_score = ?,
                 rejection_reason = ?
@@ -174,85 +161,18 @@ const reopenComplaint = async (req, res) => {
             complaintId
         ]);
 
-        // Mark assignment back to in-progress
-        await db.promise().query(
-            "UPDATE assignment SET status = 'in-progress' WHERE complaint_id = ?",
-            [complaintId]
-        );
-
-        return res.status(200).json({
-            success: true,
-            message: 'Grievance reopened and escalated back to field crews with priority penalty.',
-            reopened_count: newReopenedCount,
-            priority_score: priorityResult.score
-        });
-    } catch (err) {
-        console.error('Error reopening complaint:', err);
-        return res.status(500).json({ success: false, error: 'Server error reopening complaint' });
-    }
+        if (assignment) {
+            await tx.query("UPDATE assignment SET status='in-progress' WHERE assignment_id=?", [assignment.assignment_id]);
+            await tx.query('UPDATE Worker_Rating SET confirmed=0 WHERE assignment_id=?', [assignment.assignment_id]);
+        }
+        return {message:'Complaint reopened for further work.', reopened_count:newReopenedCount,
+            priority_score:priorityResult.score};
+    });
 };
 
-// 4. OTP Verification by Citizen (Section V-E)
-const verifyCitizenOTP = async (req, res) => {
-    try {
-        const complaintId = req.params.id;
-        const userId = req.user.user_id;
-        const { otp } = req.body;
-
-        if (!complaintId || !otp) {
-            return res.status(400).json({ success: false, error: 'Complaint ID and 6-digit OTP are required.' });
-        }
-
-        const [rows] = await db.promise().query(
-            'SELECT complaint_id, user_id, resolution_otp, status FROM Complaint WHERE complaint_id = ? AND user_id = ?',
-            [complaintId, userId]
-        );
-
-        if (!rows || rows.length === 0) {
-            return res.status(404).json({ success: false, error: 'Complaint not found or unauthorized.' });
-        }
-
-        const complaint = rows[0];
-
-        if (complaint.resolution_otp && complaint.resolution_otp.trim() === otp.trim()) {
-            await db.promise().query(
-                `UPDATE Complaint 
-                 SET status = 'resolved', 
-                     otp_verified_at = NOW() 
-                 WHERE complaint_id = ?`,
-                [complaintId]
-            );
-
-            await db.promise().query(
-                "UPDATE assignment SET status = 'done' WHERE complaint_id = ?",
-                [complaintId]
-            );
-
-            await db.promise().query(
-                "UPDATE Worker_Rating SET confirmed = 1 WHERE complaint_id = ?",
-                [complaintId]
-            );
-
-            await db.promise().query(
-                "UPDATE User SET good_reports = good_reports + 1 WHERE user_id = ?",
-                [userId]
-            );
-
-            return res.status(200).json({
-                success: true,
-                message: 'OTP verified! Work completion officially confirmed.'
-            });
-        } else {
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid OTP code. Please enter the correct 6-digit verification code.'
-            });
-        }
-    } catch (err) {
-        console.error('Error in verifyCitizenOTP:', err);
-        return res.status(500).json({ success: false, error: 'Server error verifying OTP' });
-    }
-};
+const verifyCitizenOTP = (req, res) => res.status(403).json({
+    success:false, error:'Only the assigned worker can enter your OTP after you inspect the repair.'
+});
 
 module.exports = {
     checkDuplicates,

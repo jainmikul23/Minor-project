@@ -1,3 +1,4 @@
+const { staffView } = require('../../utils/workOrder');
 // i have to implement the official profile fetching logic here
 // the profile will contain complaints registerd by the citizens with respect to their department
 // so copilet suggest code with correct sql queries and structure  
@@ -96,7 +97,9 @@ const getOfficialProfile = (req, res) => {
             LEFT JOIN Department d ON c.department_id = d.department_id
             LEFT JOIN category cat ON c.category_id = cat.category_id
             LEFT JOIN User u ON c.user_id = u.user_id
-            LEFT JOIN assignment a ON c.complaint_id = a.complaint_id
+            LEFT JOIN assignment a ON a.assignment_id = (
+                SELECT MAX(latest.assignment_id) FROM assignment latest WHERE latest.complaint_id = c.complaint_id
+            )
             LEFT JOIN Worker w ON a.worker_id = w.worker_id
             LEFT JOIN Official o ON a.official_id = o.official_id
             ORDER BY d.Name, c.created_at DESC
@@ -117,7 +120,7 @@ const getOfficialProfile = (req, res) => {
             // Combine official info with complaints while preserving complaint specifics
             const response = complaints.map(complaint => ({
                 ...safeOfficial,
-                ...complaint,
+                ...staffView(complaint),
                 official_id: safeOfficial.official_id,
                 official_name: ((safeOfficial.First_name || '') + ' ' + (safeOfficial.Last_name || '')).trim(),
                 official_department_id: safeOfficial.department_id,

@@ -169,19 +169,25 @@ function debounceComplaintsLoad() {
     debounceTimer = setTimeout(loadComplaints, 300);
 }
 
-async function loadComplaints() {
+window.watchWorkOrders?.(() => {
+    if (document.querySelector('#panelComplaints.active')) return loadComplaints(true);
+    if (document.querySelector('#panelOverview.active')) return loadOverviewStats();
+});
+
+async function loadComplaints(background = false) {
     const status = document.getElementById('complaintStatusFilter')?.value || 'all';
     const dept = document.getElementById('complaintDeptFilter')?.value || 'all';
     const search = document.getElementById('complaintSearchInput')?.value || '';
 
     const params = new URLSearchParams({ status, department_id: dept, search });
     const tbody = document.getElementById('complaintsTableBody');
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 24px; color: #94a3b8;"><i class="fas fa-spinner fa-spin"></i> Filtering complaints...</td></tr>';
+    if (background !== true) tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 24px; color: #94a3b8;"><i class="fas fa-spinner fa-spin"></i> Filtering complaints...</td></tr>';
 
     try {
         const res = await fetch(`/admin/api/complaints?${params.toString()}`);
         if (res.ok) {
             const data = await res.json();
+            if (background === true && JSON.stringify(data.complaints) === JSON.stringify(loadedComplaints)) return;
             loadedComplaints = data.complaints || [];
             document.getElementById('complaintsCountBadge').textContent = `${loadedComplaints.length} Complaints Found`;
 
@@ -206,9 +212,9 @@ async function loadComplaints() {
                     <div style="font-size: 11px; color: #047857; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 4px;">
                         <i class="fas fa-check-double"></i> OTP Verified
                     </div>
-                ` : c.resolution_otp ? `
+                ` : c.otp_pending ? `
                     <div style="font-size: 11px; color: #b45309; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 4px;">
-                        <i class="fas fa-key"></i> OTP: <code>${escapeHtml(c.resolution_otp)}</code>
+                        <i class="fas fa-key"></i> Awaiting citizen OTP
                     </div>
                 ` : '';
 
@@ -338,9 +344,9 @@ function inspectComplaint(id) {
                 <div>
                     <span style="color: #64748b; font-size: 11px; display: block;">Resident OTP Status:</span>
                     ${complaint.otp_verified_at
-                        ? `<strong style="color: #047857;"><i class="fas fa-check-double"></i> Verified (${escapeHtml(complaint.resolution_otp || '')})</strong>`
-                        : complaint.resolution_otp
-                            ? `<strong style="color: #b45309;"><i class="fas fa-key"></i> Code: ${escapeHtml(complaint.resolution_otp)} (Pending)</strong>`
+                        ? `<strong style="color: #047857;"><i class="fas fa-check-double"></i> Verified</strong>`
+                        : complaint.otp_pending
+                            ? `<strong style="color: #b45309;"><i class="fas fa-key"></i> Awaiting citizen OTP</strong>`
                             : '<span style="color: #94a3b8;">Pending GPS Proof</span>'
                     }
                 </div>
@@ -361,7 +367,7 @@ function inspectComplaint(id) {
                 <select id="modalStatusSelect" class="filter-select" style="width: 100%;" onchange="toggleRejectionBox()">
                     <option value="reported" ${complaint.status === 'reported' ? 'selected' : ''}>Reported (Pending)</option>
                     <option value="in-progress" ${complaint.status === 'in-progress' ? 'selected' : ''}>In Progress</option>
-                    <option value="resolved" ${complaint.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+                    <option value="resolved" ${complaint.assignment_id && complaint.status !== 'resolved' ? 'disabled' : ''} ${complaint.status === 'resolved' ? 'selected' : ''}>Resolved</option>
                     <option value="rejected" ${complaint.status === 'rejected' ? 'selected' : ''}>Rejected</option>
                 </select>
             </div>

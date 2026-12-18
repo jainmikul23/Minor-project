@@ -167,24 +167,19 @@ const registerUserComplain = async (req, res) => {
       const slaHours = CATEGORY_SLA_HOURS[categoryId] || 24;
       const slaDueAt = new Date(Date.now() + slaHours * 60 * 60 * 1000);
 
-      // Research Paper Section V-E: Secure 6-digit Resident Resolution OTP
-      const resolutionOtp = Math.floor(100000 + Math.random() * 900000).toString();
-
       // Build insert dynamically so missing DB columns don't break insertion
       const insertCols = [
         'user_id', 'category_id', 'department_id', 'description', 'status', 'imageUrl',
         'Pincode', 'State', 'City', 'Address_Line', 'latitude', 'longitude',
         'detected_city', 'detected_state', 'detected_address',
-        'priority_score', 'severity', 'sla_due_at', 'ward_no', 'is_sensitive_zone', 'parent_complaint_id',
-        'resolution_otp'
+        'priority_score', 'severity', 'sla_due_at', 'ward_no', 'is_sensitive_zone', 'parent_complaint_id'
       ];
       const insertPlaceholders = insertCols.map(() => '?');
       const insertValues = [
         userId, categoryId, departmentId, description, 'reported', imageUrl,
         Pincode, State, City, Address_Line, latitude || null, longitude || null,
         detectedCity, detectedState, detectedAddress,
-        priorityObj.score, severity, slaDueAt, ward_no, is_sensitive_zone, parent_complaint_id,
-        resolutionOtp
+        priorityObj.score, severity, slaDueAt, ward_no, is_sensitive_zone, parent_complaint_id
       ];
 
       if (includeHasFace) {

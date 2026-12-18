@@ -1,3 +1,4 @@
+const { ownerView } = require('../../utils/workOrder');
 const db = require('../../database/dbConnect');
 
 const getMyComplaints = (req, res) => {
@@ -20,7 +21,8 @@ const getMyComplaints = (req, res) => {
             c.imageUrl,
             c.status,
             c.created_at,
-            c.updated_at,
+            c.updated_at, c.resolved_at, c.otp_verified_at, c.resolution_otp,
+            c.proof_imageUrl, c.proof_submitted_at, c.proof_submitted_by,
             cat.Name as category_name,
             d.Name as department_name,
             w.worker_id,
@@ -36,7 +38,9 @@ const getMyComplaints = (req, res) => {
         FROM Complaint c
         LEFT JOIN category cat ON c.category_id = cat.category_id
         LEFT JOIN Department d ON c.department_id = d.department_id
-        LEFT JOIN assignment a ON c.complaint_id = a.complaint_id
+        LEFT JOIN assignment a ON a.assignment_id = (
+            SELECT MAX(latest.assignment_id) FROM assignment latest WHERE latest.complaint_id = c.complaint_id
+        )
         LEFT JOIN Worker w ON a.worker_id = w.worker_id
         LEFT JOIN Worker_Rating wr ON a.assignment_id = wr.assignment_id
         WHERE c.user_id = ?
@@ -54,7 +58,7 @@ const getMyComplaints = (req, res) => {
 
         console.log(`Found ${results.length} complaints for user ${userId}`);
         return res.status(200).json({
-            complaints: results,
+            complaints: results.map(ownerView),
             count: results.length
         });
     });

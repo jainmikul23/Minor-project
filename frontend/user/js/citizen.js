@@ -127,6 +127,7 @@ function complaintTimeline(complaint, assigned, verified) {
     const progress = ['in-progress', 'inprogress'].includes(status);
     const rejected = status === 'rejected';
     const steps = rejected ? ['Reported', 'Rejected'] : ['Reported', 'Assigned', 'In progress', 'Resolved'];
+    if (complaint.otp_pending) steps[2] = 'Awaiting OTP';
     if (resolved && verified) steps.push('Closed');
     const current = rejected || resolved ? steps.length - 1 : progress ? 2 : assigned ? 1 : 0;
     return `<ol class="timeline" aria-label="Complaint progress">
@@ -148,6 +149,10 @@ document.addEventListener('DOMContentLoaded', function () {
     loadCategories();
     loadUserComplaints();
     loadInitialNotificationCount();
+    window.watchWorkOrders?.(() => {
+        if (document.getElementById('tracking-modal-overlay') || window.allCitizenComplaints?.some(c =>
+            c.status === 'in-progress' || c.status === 'reported')) return loadUserComplaints(true);
+    });
 
     const reportForm = document.getElementById('report-issue-form');
     if (reportForm) {
@@ -205,7 +210,7 @@ async function loadCategories() {
 
 // Load user complaints
 
-async function loadUserComplaints() {
+async function loadUserComplaints(background = false) {
     try {
         const token = localStorage.getItem('token');
         const headers = {};
@@ -242,7 +247,9 @@ async function loadUserComplaints() {
         }
 
         if (complaints) {
-            console.log('Complaints loaded:', complaints.length);
+            if (background && (document.activeElement?.matches('input,select,textarea') ||
+                JSON.stringify(window.allCitizenComplaints) === JSON.stringify(complaints))) return;
+            if (background && document.getElementById('tracking-modal-overlay')) showAllComplaints(complaints);
             window.allCitizenComplaints = complaints;
             displayComplaints(complaints);
             displayAllComplaintsInDashboard(complaints);
@@ -316,7 +323,7 @@ function displayAllComplaintsInDashboard(complaints) {
         const workerPhone = hasWorker ? complaint.worker_phone : null;
 
         const isOtpVerified = !!complaint.otp_verified_at;
-        const hasOtp = !!complaint.resolution_otp;
+
 
         const complaintCard = document.createElement('div');
         complaintCard.className = 'complaint-card';
@@ -363,35 +370,7 @@ function displayAllComplaintsInDashboard(complaints) {
                         ${complaint.duplicates_count ? `<span><i class="fas fa-users" style="color: #10365c;"></i> ${complaint.duplicates_count} similar reports</span>` : ''}
                     </div>
 
-                    <!-- ON-SITE RESIDENT OTP VERIFICATION BLOCK (Research Paper Section V-E) -->
-                    ${isOtpVerified ? `
-                        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 10px 14px; margin: 10px 0; font-size: 0.84rem; color: #065f46; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                            <span style="display: flex; align-items: center; gap: 6px;">
-                                <i class="fas fa-check-double" style="color: #10b981; font-size: 1rem;"></i> Resolution Confirmed via Resident OTP (${complaint.resolution_otp || 'Verified'})
-                            </span>
-                            <span style="font-size: 0.75rem; color: #047857;">Ticket Concluded</span>
-                        </div>
-                    ` : hasOtp ? `
-                        <div style="background: var(--navy); border: 1.5px solid #10b981; padding: 12px 16px; margin: 12px 0;">
-                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                                <div>
-                                    <div style="font-weight: 700; color: #065f46; font-size: 0.92rem;"><i class="fas fa-key"></i> On-Site Resident Resolution OTP</div>
-                                    <div style="font-size: 0.78rem; color: #047857; margin-top: 2px;">Share with field worker or verify below once work is finished:</div>
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 6px;">
-                                    <div style="background: white; padding: 6px 14px; border: 2px dashed #10b981; font-family: monospace; font-size: 1.25rem; font-weight: 800; color: #065f46; letter-spacing: 2.5px;">
-                                        ${complaint.resolution_otp}
-                                    </div>
-                                    <button type="button" onclick="copyOtpToClipboard('${complaint.resolution_otp}')" title="Copy OTP code" style="padding: 7px 10px; background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; cursor: pointer; font-size: 0.85rem;">Copy OTP</button>
-                                </div>
-                            </div>
-                            <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-                                <button onclick="citizenVerifyOTP(${complaint.complaint_id}, '${complaint.resolution_otp}', '${(complaint.category_name || 'Complaint').replace(/'/g, "\\'")}')" style="padding: 7px 16px; background: #10b981; color: white; border: none; font-weight: 600; font-size: 0.83rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; ">
-                                    <i class="fas fa-check-circle"></i> Verify Work Done via OTP
-                                </button>
-                            </div>
-                        </div>
-                    ` : ''}
+                    ${workConfirmation(complaint)}
 
                     ${hasWorker ? `
                         <div style="background: var(--navy); padding: 1.1rem; margin: 1rem 0; border: 1px solid rgba(191, 219, 254, 0.8); ">
@@ -421,15 +400,6 @@ function displayAllComplaintsInDashboard(complaints) {
                         ${complaint.status === 'resolved' ? `
                             <div style="background: rgba(240, 253, 244, 0.9); padding: 1.1rem; margin: 1rem 0; border: 1px solid rgba(187, 247, 208, 0.8); ">
                                 <div style="display:flex; flex-direction: column; gap:12px;">
-                                    ${complaint.citizen_confirmed ? `
-                                        <span style="color: #059669; font-weight:700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
-                                            <i class="fas fa-check-circle" style="font-size: 1.1rem;"></i> Thank you for confirming completion
-                                        </span>
-                                    ` : `
-                                        <button class="confirm-btn" onclick="confirmCompletion(${complaint.assignment_id}, ${complaint.complaint_id})" style="padding: 0.65rem 1.2rem; background: var(--navy); color: white; border: none; cursor: pointer; font-weight: 600; ">
-                                            <i class="fas fa-check"></i> Confirm Work Done
-                                        </button>
-                                    `}
                                     ${complaint.rating ? `
                                         <div style="margin-top: 0.5rem;">
                                             <strong style="color: #1e3a8a;">Your Rating:</strong>
@@ -705,61 +675,7 @@ function showAllComplaints(complaintsList, focusedComplaintId) {
                                 </div>
                             `}
 
-                            <!-- RESOLUTION PROOF & OTP VERIFICATION BLOCK -->
-                            ${(isResolved || complaint.resolution_otp) ? `
-                                <div style="background: var(--navy); border: 1.5px solid #10b981; padding: 1.1rem; margin: 0.9rem 0;">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-                                        <div>
-                                            <div style="display: flex; align-items: center; gap: 6px;">
-                                                <i class="fas fa-shield-alt" style="color: #059669; font-size: 1.1rem;"></i>
-                                                <strong style="color: #065f46; font-size: 1rem;">Resident Resolution OTP Verification</strong>
-                                            </div>
-                                            <p style="margin: 3px 0 0; color: #047857; font-size: 0.82rem;">
-                                                ${complaint.proof_distance_meters !== null && complaint.proof_distance_meters !== undefined ? `GPS Proximity: ${complaint.proof_distance_meters}m • ` : ''}
-                                                Share OTP with worker on-site after inspection to verify resolution
-                                            </p>
-                                        </div>
-
-                                        ${complaint.resolution_otp ? `
-                                        <div style="text-align: right;">
-                                            <div style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Resident Secret OTP</div>
-                                            <div style="display: flex; align-items: center; gap: 6px; justify-content: flex-end;">
-                                                <div style="background: #ffffff; padding: 6px 14px; border: 2px dashed #10b981; font-family: monospace; font-size: 1.3rem; font-weight: 800; color: #065f46; letter-spacing: 3px; display: inline-block;">
-                                                    ${complaint.resolution_otp || ''}
-                                                </div>
-                                                <button type="button" onclick="copyOtpToClipboard('${complaint.resolution_otp || ''}')" title="Copy OTP code" style="padding: 7px 9px; background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; cursor: pointer;">Copy OTP</button>
-                                            </div>
-                                        </div> ` : ''}
-                                    </div>
-
-                                    <!-- Proof Photo Preview if uploaded -->
-                                    ${complaint.proof_imageUrl ? `
-                                        <div style="margin: 8px 0; padding: 8px; background: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 12px;">
-                                            <img loading="lazy" width="640" height="400" src="${complaint.proof_imageUrl}" alt="Resolution Proof" style="width: 70px; height: 70px; object-fit: cover; border: 1px solid #cbd5e1; cursor: pointer;" onclick="window.open('${complaint.proof_imageUrl}', '_blank')">
-                                            <div>
-                                                <div style="font-weight: 600; font-size: 0.85rem; color: #1e293b;">Field Fix Photo Proof</div>
-                                                <small style="color: #64748b;">Click thumbnail to inspect full resolution photograph</small>
-                                            </div>
-                                        </div>
-                                    ` : ''}
-
-                                    <!-- OTP Verification Actions -->
-                                    <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
-                                        ${isOtpVerified ? `
-                                            <span style="color: #059669; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-                                                <i class="fas fa-check-double"></i> Resolution Verified & Confirmed by Citizen
-                                            </span>
-                                        ` : `
-                                            <button class="btn-sm" onclick="citizenVerifyOTP(${complaint.complaint_id}, '${complaint.resolution_otp || ''}', '${(complaint.category_name || 'Civic Issue').replace(/'/g, "\\'")}')" style="padding: 7px 16px; background: #10b981; color: white; border: none; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; ">
-                                                <i class="fas fa-check-circle"></i> Confirm OTP & Close Ticket
-                                            </button>
-                                            <button class="btn-sm" onclick="openReopenModal(${complaint.complaint_id})" style="padding: 7px 14px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-weight: 600; cursor: pointer; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px;">
-                                                <i class="fas fa-rotate-left"></i> Reopen Issue
-                                            </button>
-                                        `}
-                                    </div>
-                                </div>
-                            ` : ''}
+                            ${workConfirmation(complaint)}
 
                             <!-- Citizen Rating Section when Resolved -->
                             ${complaint.status === 'resolved' ? `
@@ -1053,29 +969,6 @@ function closeSettingsModal() {
 function openhelp(event) {
     event?.preventDefault();
     setDialogVisible('help-modal', true);
-}
-
-// Confirm completion - called by user when work is resolved to their satisfaction
-async function confirmCompletion(assignmentId, complaintId) {
-    try {
-        const res = await fetch(`${SERVER_URL}/user/confirmCompletion`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ assignment_id: assignmentId, complaint_id: complaintId, confirmed: true })
-        });
-        const data = await res.json();
-        if (res.ok) {
-            showNotification('Thank you. Your confirmation has been recorded.', 'success');
-            // refresh complaints display
-            openTrackComplaint();
-        } else {
-            showNotification(data.message || 'Failed to record confirmation', 'error');
-        }
-    } catch (error) {
-        console.error('Error confirming completion:', error);
-        showNotification('Error confirming completion', 'error');
-    }
 }
 
 // Submit rating for worker
@@ -1473,7 +1366,13 @@ async function openTrackComplaint(focusedComplaintId) {
         }
 
         if (complaints) {
+            const changed = JSON.stringify(window.allCitizenComplaints) !== JSON.stringify(complaints);
             window.allCitizenComplaints = complaints;
+            if (changed) {
+                displayComplaints(complaints);
+                displayAllComplaintsInDashboard(complaints);
+                updateQuickStats(complaints);
+            }
             if (!initialDialog || initialDialog.isConnected) showAllComplaints(complaints, focusedComplaintId);
         } else if (!window.allCitizenComplaints || window.allCitizenComplaints.length === 0) {
             showNotification('Failed to load tracking data. Please log in again.', 'error');
@@ -2232,190 +2131,36 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // ═══════════════════════════════════════════════════════════════════
-// RESEARCH PAPER SECTION V-E: IN-APP CITIZEN OTP VERIFICATION & REOPEN
-// ═══════════════════════════════════════════════════════════════════
-
-let activeOtpComplaintId = null;
-let activeOtpKnownValue = '';
+// The reporting citizen shares the code only after inspecting the work.
 let activeReopenComplaintId = null;
 
-function copyOtpToClipboard(otp) {
-    if (!otp) return;
-    navigator.clipboard.writeText(otp).then(() => {
-        showNotification(`Copied Resolution OTP: ${otp}`, 'info');
-    }).catch(() => {
-        showNotification(`OTP Code: ${otp}`, 'info');
-    });
+function workConfirmation(complaint) {
+    const code = String(complaint.resolution_otp || '');
+    const pending = complaint.otp_pending && /^[0-9]{6}$/.test(code);
+    if (!pending && complaint.status !== 'resolved') return '';
+    const photo = complaint.proof_imageUrl;
+    const proof = photo && /^(https:\/\/|\/temp\/)/.test(photo)
+        ? `<a target="_blank" rel="noopener" href="${encodeURI(photo)}">View repair photo</a>` : '';
+    return `<section class="work-confirm">
+        ${pending ? `<h3>Waiting for your inspection</h3>
+            <p>Share this code only with the assigned worker after you check the repair. The worker enters it to close this complaint.</p>
+            <div class="code-row"><strong>Citizen OTP</strong><code>${code}</code>
+                <button type="button" onclick="copyOtpToClipboard('${code}')">Copy OTP</button></div>`
+            : `<strong>${complaint.otp_verified_at ? 'Work completed · OTP verified' : 'Work completed'}</strong>`}
+        <div class="code-row">${proof}
+            <button type="button" onclick="openReopenModal(${complaint.complaint_id})">${pending ? 'Request more work' : 'Reopen issue'}</button>
+        </div>
+    </section>`;
 }
 
-function citizenVerifyOTP(complaintId, knownOtp, categoryName) {
-    activeOtpComplaintId = complaintId;
-    activeOtpKnownValue = (knownOtp && knownOtp !== 'undefined') ? String(knownOtp) : '';
-
-    const modal = document.getElementById('otp-verify-modal');
-    const overlay = document.getElementById('modalOverlay');
-    const idEl = document.getElementById('otpModalComplaintId');
-    const catEl = document.getElementById('otpModalCategory');
-    const knownEl = document.getElementById('otpModalKnownOtp');
-    const errEl = document.getElementById('otp-error-msg');
-
-    if (idEl) idEl.textContent = `#${complaintId}`;
-    if (catEl) catEl.textContent = categoryName || 'Civic Issue';
-    if (knownEl) knownEl.textContent = activeOtpKnownValue || 'Available in Card';
-    if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
-
-    // Clear and reset 6 digit input boxes
-    for (let i = 0; i < 6; i++) {
-        const inp = document.getElementById(`otp_d_${i}`);
-        if (inp) {
-            inp.value = '';
-            inp.classList.remove('filled');
-        }
-    }
-
-    if (modal && overlay) {
-        setDialogVisible(modal.id, true);
-        requestAnimationFrame(() => document.getElementById('otp_d_0')?.focus());
-    }
-}
-
-function closeOtpVerifyModal() {
-    setDialogVisible('otp-verify-modal', false);
-}
-
-function autofillMyOtp() {
-    if (!activeOtpKnownValue || activeOtpKnownValue.length < 6) {
-        showNotification('Assigned OTP not available for auto-fill', 'warning');
-        return;
-    }
-    const digits = activeOtpKnownValue.slice(0, 6).split('');
-    digits.forEach((d, i) => {
-        const inp = document.getElementById(`otp_d_${i}`);
-        if (inp) {
-            inp.value = d;
-            inp.classList.add('filled');
-        }
-    });
-    const submitBtn = document.getElementById('btnSubmitOtpVerification');
-    if (submitBtn) submitBtn.focus();
-}
-
-async function submitOtpVerification() {
-    if (!activeOtpComplaintId) return;
-
-    let enteredOtp = '';
-    for (let i = 0; i < 6; i++) {
-        const inp = document.getElementById(`otp_d_${i}`);
-        if (inp && inp.value) {
-            enteredOtp += inp.value.trim();
-        }
-    }
-
-    const errEl = document.getElementById('otp-error-msg');
-    if (enteredOtp.length !== 6) {
-        if (errEl) {
-            errEl.textContent = 'Please enter the complete 6-digit verification code.';
-            errEl.style.display = 'block';
-        }
-        return;
-    }
-
-    const btn = document.getElementById('btnSubmitOtpVerification');
-    if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
-    }
-
+async function copyOtpToClipboard(otp) {
     try {
-        const res = await fetch(`/complaints/${activeOtpComplaintId}/verify-otp`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ otp: enteredOtp })
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-            showNotification('Resolution verified! Civic grievance officially confirmed & closed.', 'success');
-            closeOtpVerifyModal();
-            setTimeout(() => {
-                if (typeof loadComplaints === 'function') loadComplaints();
-                if (typeof openTrackComplaint === 'function') openTrackComplaint();
-            }, 400);
-        } else {
-            if (errEl) {
-                errEl.textContent = data.error || 'Incorrect OTP code. Please verify with field worker.';
-                errEl.style.display = 'block';
-            }
-            showNotification(data.error || 'Failed to verify OTP', 'error');
-        }
-    } catch (err) {
-        console.error('Error verifying OTP:', err);
-        if (errEl) {
-            errEl.textContent = 'Server error during verification. Please try again.';
-            errEl.style.display = 'block';
-        }
-        showNotification('Verification network error', 'error');
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-check-double"></i> Confirm & Close Ticket';
-        }
+        await navigator.clipboard.writeText(otp);
+        showNotification('Citizen OTP copied.', 'info');
+    } catch {
+        showNotification('Select the six digits to copy them manually.', 'info');
     }
 }
-
-// Attach Auto-Focus & Paste Listeners to 6-Digit OTP Boxes
-document.addEventListener('DOMContentLoaded', () => {
-    for (let i = 0; i < 6; i++) {
-        const inp = document.getElementById(`otp_d_${i}`);
-        if (!inp) continue;
-
-        inp.addEventListener('input', (e) => {
-            const val = e.target.value.replace(/\D/g, '');
-            e.target.value = val ? val[val.length - 1] : '';
-            if (e.target.value) {
-                e.target.classList.add('filled');
-                if (i < 5) {
-                    const next = document.getElementById(`otp_d_${i + 1}`);
-                    if (next) next.focus();
-                }
-            } else {
-                e.target.classList.remove('filled');
-            }
-        });
-
-        inp.addEventListener('keydown', (e) => {
-            if (e.key === 'Backspace' && !e.target.value && i > 0) {
-                const prev = document.getElementById(`otp_d_${i - 1}`);
-                if (prev) {
-                    prev.focus();
-                    prev.value = '';
-                    prev.classList.remove('filled');
-                }
-            } else if (e.key === 'Enter') {
-                submitOtpVerification();
-            }
-        });
-
-        inp.addEventListener('paste', (e) => {
-            e.preventDefault();
-            const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
-            if (pasted.length >= 6) {
-                for (let k = 0; k < 6; k++) {
-                    const digitInp = document.getElementById(`otp_d_${k}`);
-                    if (digitInp) {
-                        digitInp.value = pasted[k];
-                        digitInp.classList.add('filled');
-                    }
-                }
-                const submitBtn = document.getElementById('btnSubmitOtpVerification');
-                if (submitBtn) submitBtn.focus();
-            }
-        });
-    }
-
-
-});
 
 // In-App Reopen Modal Functions
 function openReopenModal(complaintId) {
@@ -2468,12 +2213,11 @@ async function submitReopenIssue() {
         });
         const data = await res.json();
         if (res.ok) {
-            showNotification('Issue reopened and escalated to field crews with elevated priority!', 'warning');
+            window.workOrderChanged?.();
+            showNotification('Further work requested. The previous OTP is no longer valid.', 'info');
             closeReopenModal();
-            setTimeout(() => {
-                if (typeof loadComplaints === 'function') loadComplaints();
-                if (typeof openTrackComplaint === 'function') openTrackComplaint();
-            }, 400);
+            await loadUserComplaints();
+            if (document.getElementById('tracking-modal-overlay')) showAllComplaints(window.allCitizenComplaints);
         } else {
             showNotification(data.error || 'Failed to reopen complaint', 'error');
         }
@@ -2595,10 +2339,6 @@ window.closeAppointmentModal = closeAppointmentModal;
 window.submitAppointmentBooking = submitAppointmentBooking;
 window.openRequestCertificate = openRequestCertificate;
 window.closeCertificateModal = closeCertificateModal;
-window.citizenVerifyOTP = citizenVerifyOTP;
-window.closeOtpVerifyModal = closeOtpVerifyModal;
-window.autofillMyOtp = autofillMyOtp;
-window.submitOtpVerification = submitOtpVerification;
 window.openReopenModal = openReopenModal;
 window.closeReopenModal = closeReopenModal;
 window.setReopenReason = setReopenReason;

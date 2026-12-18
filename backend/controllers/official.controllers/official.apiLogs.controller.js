@@ -1,4 +1,10 @@
 const db = require('../../database/dbConnect');
+const hideCode = (key, value) => /^(resolution_)?otp$/i.test(key) ? '[redacted]' : value;
+function maskLog(value) {
+    if (value && typeof value === 'object') return JSON.parse(JSON.stringify(value, hideCode));
+    if (typeof value !== 'string') return value;
+    return value.replace(/("(?:resolution_)?otp"\s*:\s*)("?)[0-9]+\2/gi, '$1"[redacted]"');
+}
 
 /**
  * Controller to fetch system API logs with optional filters
@@ -52,7 +58,8 @@ const getApiLogs = async (req, res) => {
         return res.status(200).json({
             success: true,
             count: logs.length,
-            logs: logs
+            logs: logs.map(row => ({...row, request_body:maskLog(row.request_body),
+                request_query:maskLog(row.request_query), response_data:maskLog(row.response_data)}))
         });
     } catch (error) {
         console.error('Error fetching API logs:', error);
@@ -180,13 +187,13 @@ const logApiMiddleware = (req, res, next) => {
                 if (clone.password) clone.password = '***';
                 if (clone.Pin) clone.Pin = '***';
                 if (clone.pin) clone.pin = '***';
-                safeBody = JSON.stringify(clone);
+                safeBody = JSON.stringify(clone, hideCode);
             }
 
             let safeResp = null;
             if (responseBody) {
                 try {
-                    const str = typeof responseBody === 'object' ? JSON.stringify(responseBody) : String(responseBody);
+                    const str = typeof responseBody === 'object' ? JSON.stringify(responseBody, hideCode) : maskLog(String(responseBody));
                     safeResp = str.length > 500 ? str.substring(0, 500) + '...' : str;
                 } catch (e) {}
             }
@@ -201,7 +208,7 @@ const logApiMiddleware = (req, res, next) => {
                     req.path,
                     safeBody,
                     JSON.stringify(req.params || {}),
-                    JSON.stringify(req.query || {}),
+                    JSON.stringify(req.query || {}, hideCode),
                     res.statusCode,
                     safeResp,
                     req.ip || req.headers['x-forwarded-for'] || '127.0.0.1'
