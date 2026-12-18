@@ -36,6 +36,7 @@
 <script defer src="/landing/repair.js"></script>
 <section class="block wrap" id="userSelection" tabindex="-1">
     <h2>Portal access</h2>
+    <%- include('roles.svg') %>
     <div class="roles">
         <% for (const [id, name, text, url] of [
             ['citizen','Citizen','Submit issues and check the status of your complaints.','/user/login'],
@@ -44,7 +45,10 @@
             ['admin','Admin','Manage departments, user accounts and reports.','/admin/login']
         ]) { %>
             <a class="role-entry" id="<%= id %>Card" href="<%= url %>">
-                <svg viewBox="0 0 56 56" width="44" height="44" aria-hidden="true"><use href="/landing/roles.svg#<%= id %>"/></svg>
+                <svg viewBox="0 0 56 56" width="44" height="44" aria-hidden="true" fill="none"
+                     stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+                    <use href="#role-<%= id %>"/>
+                </svg>
                 <h3><%= name %> Portal</h3>
                 <p><%= text %></p>
                 <span><%= name %> Login</span>

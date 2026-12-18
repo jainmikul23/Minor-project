@@ -64,9 +64,31 @@
     display: grid; grid-template-columns: 44px 1fr; gap: 3px 16px; align-items: start;
     text-decoration: none; padding: 16px; border-bottom: 1px solid var(--line);
 }
+.role-entry { transition: background-color var(--small) var(--in) }
 .role-entry:last-child { border: 0 }
-.role-entry:hover { background: var(--hover) }
-.role-entry svg { grid-row: span 3; margin-top: 3px }
+.role-entry:is(:hover,:focus-visible) { background: var(--hover) }
+.role-entry svg {
+    grid-row: span 3; margin-top: 3px; color: var(--navy);
+    transition: transform var(--small) var(--out);
+}
+.role-accent { fill: #ffb858 }
+html:is(.dark,.contrast) .role-accent { fill: #995308 }
+@media (prefers-reduced-motion: no-preference) {
+    .role-entry:is(:hover,:focus-visible) svg {
+        transform: translateY(-2px);
+        transition: transform var(--panel-time) var(--in);
+    }
+    .role-entry:active svg { transform: scale(.96); transition-duration: var(--tap) }
+    .role-entry:is(:hover,:focus-visible) span::after { transform: translateX(3px) rotate(45deg) }
+    @supports (animation-timeline: view()) {
+        .role-entry svg {
+            animation: reveal-role linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 100%;
+        }
+        @keyframes reveal-role { from { opacity: .55; translate: 0 4px } }
+    }
+}
 .role-entry p, .guide p { font-size: .9375rem; line-height: 1.6 }
 .role-entry span { font-weight: 650; font-size: .925rem; margin-top: 4px; display: flex; align-items: center; gap: 12px }
 .role-entry span::after {
@@ -74,7 +96,7 @@
     transform: rotate(45deg); transition: transform var(--small) var(--in);
 }
 .role-entry:hover span { text-decoration: underline }
-.role-entry:hover span::after { transform: translateX(3px) rotate(45deg) }
+
 .guide { background: var(--paper); border-block: 1px solid var(--line) }
 .guide ol { padding: 0; margin: 0; list-style: none; gap: 22px; counter-reset: steps }
 .guide li { display: grid; grid-template-columns: 36px 1fr; gap: 6px 14px; counter-increment: steps }
