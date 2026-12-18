@@ -175,6 +175,12 @@ html:is(.dark,.contrast) .role-accent { fill: #995308 }
     .guide ol { grid-template-columns: repeat(3,1fr); gap: 36px }
 }
 @media (min-width: 1024px) {
+    .intro .wrap {
+        width: min(1500px, 100% - 2 * var(--edge));
+        grid-template-columns: minmax(370px, 37fr) minmax(0, 63fr);
+        gap: clamp(24px, 3vw, 56px);
+    }
+    .repair { max-width: max(610px, calc((100svh - 270px) * 1.4)); padding-block: 20px }
     .roles { grid-template-columns: repeat(4, minmax(0,1fr)) }
     .roles .role-entry {
         grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; gap: 9px;
