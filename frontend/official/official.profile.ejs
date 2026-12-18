@@ -9,6 +9,8 @@
     <script defer src="/ui/dashboard.js"></script>
     <link rel="stylesheet" href="/official/officialStyles/officialStyles.css">
     <script defer src="/official/officialJS/official.profile.js"></script>
+    <link rel="stylesheet" href="/ui/signout.css">
+    <script defer src="/ui/signout.js"></script>
 </head>
 <body class="portal dashboard official-dashboard">
     <%- include('../ui/header', {title: 'Official dashboard', dashboard: true}) %>
@@ -27,9 +29,7 @@
                 <span id="headerStaffName" style="font-weight: 600; font-size: 14px; color: #ffffff;">Official</span>
             </div>
 
-            <a href="/official/logout" onclick="return confirm('Sign out of Official Portal?');" class="top-nav-logout-btn" title="Sign out of portal">
-                <i class="fas fa-sign-out-alt"></i> Logout
-            </a>
+            <a href="/official/logout" class="top-nav-logout-btn" aria-haspopup="dialog" aria-controls="signout">Sign out</a>
         </div>
 
 
@@ -376,5 +376,6 @@
 
 
     <%- include('../ui/footer', {role: 'official'}) %>
+    <%- include('../ui/signout', {portalName: 'Official'}) %>
 </body>
 </html>

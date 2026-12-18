@@ -1,0 +1,49 @@
+html:has(#signout[open]) { overflow: hidden; }
+#signout {
+    box-sizing: border-box;
+    width: min(27rem, 100% - 2 * var(--edge));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--dialog-radius);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 16px 48px #06193233;
+    overscroll-behavior: contain;
+    --offset: 10px;
+}
+#signout::backdrop { background: rgb(5 21 40 / 62%); --offset: 0px; }
+#signout[open], #signout[open]::backdrop { animation: signout-show var(--panel-time) var(--in); }
+#signout.closing, #signout.closing::backdrop { animation: signout-hide var(--exit) var(--out) forwards; }
+@keyframes signout-show { from { opacity: 0; transform: translateY(var(--offset)); } }
+@keyframes signout-hide { to { opacity: 0; transform: translateY(var(--offset)); } }
+@media (prefers-reduced-motion: reduce) {
+    #signout { --offset: 0px; --panel-time: 100ms; --exit: 70ms; }
+}
+#signout .signout-body { padding: clamp(20px, 5vw, 28px); }
+#signout .signout-portal {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .9375rem;
+    font-weight: 650;
+    color: var(--muted);
+}
+#signout img { background: white; border-radius: 50%; padding: 2px; }
+#signout h2 { margin: 20px 0 8px; color: var(--ink); font: 700 1.45rem/1.3 "Noto Sans", sans-serif; }
+#signout p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+#signout .signout-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+#signout button {
+    flex: 1 0 auto;
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: var(--control-radius);
+    border: 1px solid var(--outline);
+    font: 600 1rem/1.4 "Noto Sans", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+}
+#signout button:hover { background: var(--hover); }
+#signout [data-confirm] { border-color: transparent; background: var(--action); color: var(--action-text); }
+#signout [data-confirm]:hover { background: var(--action-hover); }

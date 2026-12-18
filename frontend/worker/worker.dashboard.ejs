@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="/user/styles/citizen.css">
     <script defer src="/ui/dashboard.js"></script>
     <script defer src="/worker/worker.dashboard.js"></script>
+    <link rel="stylesheet" href="/ui/signout.css">
+    <script defer src="/ui/signout.js"></script>
 </head>
 <body class="portal dashboard worker-dashboard">
     <%- include('../ui/header', {title: 'Worker dashboard', dashboard: true}) %>
@@ -23,9 +25,7 @@
                 </div>
             </div>
 
-            <a href="/worker/logout" class="top-nav-logout-btn" title="Sign out" onclick="return confirm('Sign out from Field Worker session?');">
-                <i class="fas fa-sign-out-alt"></i> Logout
-            </a>
+            <a href="/worker/logout" class="top-nav-logout-btn" aria-haspopup="dialog" aria-controls="signout">Sign out</a>
         </div>
 
 
@@ -214,5 +214,6 @@
     <!-- Client Script -->
 
     <%- include('../ui/footer', {role: 'worker'}) %>
+    <%- include('../ui/signout', {portalName: 'Field worker'}) %>
 </body>
 </html>

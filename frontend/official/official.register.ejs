@@ -6,6 +6,8 @@
     <title>Official registration | Civic Issue Portal</title>
     <%- include('../ui/head') %>
     <link rel="stylesheet" href="/styles/common.css">
+    <link rel="stylesheet" href="/ui/signout.css">
+    <script defer src="/ui/signout.js"></script>
 </head>
 <body class="portal auth official-register">
     <%- include('../ui/header', {title: 'Official registration'}) %>
@@ -86,7 +88,7 @@
             </button>
         </form>
         <div class="auth-footer">
-            <a href="/admin/dashboard"><i class="fas fa-arrow-left"></i> Return to Admin Dashboard</a> | <a href="/admin/logout">Sign Out</a>
+            <a href="/admin/dashboard"><i class="fas fa-arrow-left"></i> Return to Admin Dashboard</a> | <a href="/admin/logout" aria-haspopup="dialog" aria-controls="signout">Sign out</a>
         </div>
     </main>
     <%- include('../ui/footer') %>
@@ -194,5 +196,6 @@
             }
         }
     </script>
+    <%- include('../ui/signout', {portalName: 'Admin'}) %>
 </body>
 </html>

@@ -10,6 +10,8 @@
     <script defer src="/user/js/citizen.js"></script>
     <script defer src="/user/capture.js"></script>
     <script defer src="/js/aiChatbot.js"></script>
+    <link rel="stylesheet" href="/ui/signout.css">
+    <script defer src="/ui/signout.js"></script>
 </head>
 <body class="portal dashboard citizen-dashboard">
     <%- include('../ui/header', {title: 'Citizen dashboard', dashboard: true}) %>
@@ -32,9 +34,7 @@
                 <span style="font-weight: 600; font-size: 14px; color: #ffffff;"><%= (typeof user !== 'undefined' && user.First_name) ? user.First_name : 'Citizen' %></span>
                 <i class="fas fa-chevron-down" style="font-size: 11px; color: rgba(255, 255, 255, 0.7);"></i>
             </div>
-            <a href="/user/logout" onclick="logout(); return false;" class="top-nav-logout-btn" title="Sign out of portal">
-                <i class="fas fa-sign-out-alt"></i> Logout
-            </a>
+            <a href="/user/logout" class="top-nav-logout-btn" aria-haspopup="dialog" aria-controls="signout">Sign out</a>
         </div>
 
 
@@ -245,7 +245,7 @@
 
         <a href="#" onclick="openActivityreport(event)"><i class="fas fa-history"></i> Activity History</a>
         <a href="#" onclick="openhelp(event)"><i class="fas fa-question-circle"></i> Help & Support</a>
-        <a href="/user/logout" onclick="logout(); return false;"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        <a href="/user/logout" aria-haspopup="dialog" aria-controls="signout">Sign out</a>
     </div>
 
     <!-- Help & Support Modal -->
@@ -801,5 +801,6 @@
     <!-- AI Chatbot Widget -->
 
     <%- include('../ui/footer', {role: 'citizen'}) %>
+    <%- include('../ui/signout', {portalName: 'Citizen'}) %>
 </body>
 </html>

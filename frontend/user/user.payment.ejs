@@ -6,6 +6,8 @@
     <title>Payments | Civic Issue Portal</title>
     <%- include('../ui/head') %>
     <link rel="stylesheet" href="/landing/style.css">
+    <link rel="stylesheet" href="/ui/signout.css">
+    <script defer src="/ui/signout.js"></script>
 </head>
 <body class="portal">
     <%- include('../ui/header', {title: 'Payments', parentPage: ['Citizen dashboard', '/user/profile']}) %>
@@ -15,9 +17,10 @@
         <div class="actions">
             <a href="/user/profile" class="primary">Return to citizen portal</a>
             <a href="/user/profile" data-task="track" class="secondary">View my complaints</a>
-            <a href="/user/logout">Logout</a>
+            <a href="/user/logout" aria-haspopup="dialog" aria-controls="signout">Sign out</a>
         </div>
     </main>
     <%- include('../ui/footer', { payment: true }) %>
+    <%- include('../ui/signout', {portalName: 'Citizen'}) %>
 </body>
 </html>
