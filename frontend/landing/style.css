@@ -16,15 +16,20 @@
     position: relative; aspect-ratio: 7 / 5; overflow: hidden;
     border-radius: var(--panel-radius); background: var(--tint);
 }
-.repair-scene :is(img,video) {
+.repair-scene :is(img,video,canvas) {
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; pointer-events: none;
 }
 .repair video { opacity: 0; transition: opacity var(--small) var(--in) }
-.repair video.ready { opacity: 1 }
+.repair video.ready { opacity: var(--film, 0) }
+.repair-scene canvas { visibility: hidden }
+.scrub .repair-scene canvas.drawn { visibility: visible }
+.scrub .repair-scene canvas.drawn:not([inert]) { pointer-events: auto; touch-action: pan-y pinch-zoom; cursor: grab }
+.repair-scene canvas:focus-visible { outline-offset: -5px }
+.scrub .repair-scene canvas.drawn:not([inert]):active { cursor: grabbing }
 .reveal-links, .repair figcaption { display: none }
 .intro.scrub .wrap { position: sticky; top: var(--pin-top, 0px) }
-.intro.scrub::after { content: ""; display: block; height: clamp(1360px, 240svh, 2560px) }
+.intro.scrub::after { content: ""; display: block; height: clamp(1700px, 300svh, 3200px) }
 .scrub .reveal-links {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     font-size: .875rem; color: var(--muted); margin-top: 12px;
@@ -32,7 +37,7 @@
 .scrub .reveal-links { gap: 0 16px }
 .reveal-links a { font-weight: 600 }
 .scrub .repair figcaption { display: block; margin-top: 12px; font-size: .875rem; color: var(--muted) }
-.repair-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px }
+.repair-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px }
 .repair-steps button {
     position: relative; min-width: 0; padding: 4px 0 0; font-weight: 550;
     transition: color var(--small) var(--in), transform var(--tap) var(--out);
@@ -64,12 +69,13 @@
 @media (max-width: 480px) {
     .scrub .repair figcaption { font-size: .8125rem }
     .repair-caption { gap: 8px }
+    .repair-steps button { font-size: .75rem; min-height: 48px }
 }
 @media (max-width: 839px) {
     .scrub .reveal-links { justify-content: space-between; font-size: .8125rem }
     .repair { max-width: 86svh }
 }
-@media (max-width: 839px) and (max-height: 700px) {
+@media (max-width: 839px) and (max-height: 880px) {
     .lead { padding-top: 16px }
     .intro .wrap { gap: 6px }
     .intro .place, .intro h1 { margin-bottom: 8px }

@@ -7,7 +7,10 @@
     const steps = [...panel.querySelectorAll('.repair-steps button')];
     const starts = steps.map(step => Number(step.dataset.time));
     const lastFrameDuration = 1 / 24;
-    const endTime = () => video.duration - lastFrameDuration;
+    const leadIn = starts[1];
+    const canvas = panel.querySelector('canvas');
+    let palace;
+    const endTime = () => leadIn + (Number.isFinite(video.duration) ? video.duration : 8) - lastFrameDuration;
     const bottomBar = document.querySelector('.bottom-bar');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const connection = navigator.connection;
@@ -24,7 +27,7 @@
     // to the latest requested frame instead of queuing intermediate seeks.
     function seek() {
         if (!Number.isFinite(video.duration) || video.seeking) return;
-        const time = progress * endTime();
+        const time = Math.max(0, progress * endTime() - leadIn);
         if (Math.abs(time - video.currentTime) >= 1 / 48) video.currentTime = time;
     }
 
@@ -44,11 +47,15 @@
         if (!settled) queueRender();
     }
 
-    // The four scenes have different lengths. Each segment fills over its
+    // The scenes have different lengths. Each segment fills over its
     // own part of the clip, including when the visitor scrolls backwards.
     function updateTrack() {
-        if (!Number.isFinite(video.duration)) return;
         const time = progress * endTime();
+        const fade = Math.max(0, Math.min(1, (time - leadIn + .4) / .4));
+        video.style.setProperty('--film', fade);
+        canvas.inert = fade > 0;
+        if (palace) palace(Math.min(1, time / leadIn));
+        updateStage();
         steps.forEach((step, i) => {
             const end = starts[i + 1] ?? endTime();
             const fill = Math.max(0, Math.min(1, (time - starts[i]) / (end - starts[i])));
@@ -87,6 +94,7 @@
         const enabled = !reduced.matches && !connection?.saveData && !video.error;
         intro.classList.toggle('scrub', enabled);
         if (!enabled) {
+            canvas.inert = true;
             observer.disconnect();
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', queueRender);
@@ -98,6 +106,12 @@
                 video.load();
             }
             return;
+        }
+        if (!palace) {
+            import('/landing/rajwada.js').then(module => {
+                palace ??= module.initPalace(canvas, stages[0]);
+                if (intro.classList.contains('scrub')) queueRender();
+            }).catch(() => { /* The still illustration remains available. */ });
         }
         observer.observe(panel);
         observer.observe(intro);
@@ -123,8 +137,12 @@
     });
     function showFrame() {
         video.classList.add('ready');
+        updateStage();
+        seek();
+    }
+    function updateStage() {
         // Align captions to the decoded clip, even on a slow connection.
-        const time = video.currentTime;
+        const time = progress * endTime() < leadIn ? 0 : leadIn + video.currentTime;
         const next = starts.filter(start => start <= time).length - 1;
         if (stage !== next) {
             steps[stage].removeAttribute('aria-current');
@@ -134,9 +152,8 @@
             stages[stage].classList.remove('current');
             stages[next].classList.add('current');
             stage = next;
-            count.textContent = '0' + (stage + 1) + ' / 04';
+            count.textContent = '0' + (stage + 1) + ' / 0' + steps.length;
         }
-        seek();
     }
     video.addEventListener('loadeddata', showFrame);
     video.addEventListener('seeked', showFrame);
