@@ -6,6 +6,8 @@
     const result = document.getElementById('notice-result');
     const refresh = document.getElementById('refresh');
     const dialog = document.getElementById('confirm-action');
+    const uploadPanel = document.getElementById('upload-panel');
+    const taskHint = document.getElementById('task-hint');
     const labels = {pending:'Under review', approved:'Demo payment due', waived:'Waived · Nothing due', demo_paid:'Demo paid'};
     const actions = {approved:'Approve amount', waived:'Waive challan', demo_paid:'Make demo payment'};
     const money = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'});
@@ -29,6 +31,9 @@
             headers: {Accept:'application/json', 'X-Civic-Action':'challan'},
             body
         });
+        if (!response.headers.get('content-type')?.includes('application/json')) {
+            throw new Error('The portal could not process the request. Refresh the page and try again.');
+        }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Please refresh and retry.');
         return data;
@@ -87,10 +92,10 @@
         for (const task of tasks) select.add(new Option('#' + task.complaint_id + ' · ' + task.description, task.complaint_id));
         if (selected && tasks.some(task => String(task.complaint_id) === selected)) select.value = selected;
         form.hidden = !tasks.length;
-        document.getElementById('task-hint').textContent = tasks.length
+        taskHint.textContent = tasks.length
             ? 'Use sample documents only. Each complaint can have one notice. The reporting citizen will see it.'
             : 'No assigned work orders are available for a new notice.';
-        document.getElementById('upload-panel').open = true;
+        uploadPanel.open = true;
     }
 
     async function save(path, body, success) {
@@ -98,6 +103,11 @@
         refresh.disabled = true;
         list.inert = true;
         if (form) form.inert = true;
+        if (path === '/upload') form.querySelector('button').textContent = 'Uploading…';
+        if (!body && form?.hidden) {
+            uploadPanel.open = true;
+            taskHint.textContent = 'Loading assigned work orders…';
+        }
         let saved = false;
         try {
             if (body) {
@@ -108,11 +118,13 @@
             await load();
             message(success);
         } catch (error) {
+            if (form?.hidden) taskHint.textContent = 'Could not load work orders. Select Refresh to retry.';
             message(saved ? 'Saved. Refresh to see the new status.' : error.message, true);
         } finally {
             refresh.disabled = false;
             list.inert = false;
             if (form) form.inert = false;
+            if (path === '/upload') form.querySelector('button').textContent = 'Send for review';
         }
     }
 

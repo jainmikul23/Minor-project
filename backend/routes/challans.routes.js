@@ -1,6 +1,8 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
+const { readFile } = require('node:fs/promises');
+const path = require('node:path');
 const db = require('../database/dbConnect').promise();
 const { isWorkerAuthenticated } = require('../middlewares/worker.auth');
 const { isOfficialAuthenticated } = require('../middlewares/official.auth');
@@ -8,6 +10,20 @@ const { isAdminAuthenticated } = require('../middlewares/admin.auth');
 const { isAuthenticated } = require('../middlewares/user.auth');
 
 const router = express.Router();
+
+// A deployment can use a different database from the migration workstation.
+// Check once per process, sharing the first check across concurrent requests.
+let tableReady;
+async function ensureChallanTable() {
+    try {
+        await db.query('SELECT challan_id FROM Challan LIMIT 0');
+    } catch (error) {
+        if (error.code !== 'ER_NO_SUCH_TABLE') throw error;
+        const sql = await readFile(path.join(__dirname, '../database/create_challan.sql'), 'utf8');
+        await db.query(sql);
+    }
+}
+
 const upload = multer({storage: multer.memoryStorage(), limits: {
     fileSize: 2 * 1024 * 1024, files: 1, fields: 3, fieldSize: 2000
 }}).single('notice');
@@ -43,6 +59,15 @@ router.use('/:role', (req, res, next) => {
 router.get('/:role', (req, res) => {
     const role = req.params.role;
     res.render('ui/challans', {role, dashboard: roles[role][2]});
+});
+
+router.use(async (req, res, next) => {
+    tableReady ??= ensureChallanTable().catch(error => {
+        tableReady = undefined;
+        throw error;
+    });
+    await tableReady;
+    next();
 });
 
 function scope(req) {
@@ -136,6 +161,7 @@ router.post('/:role/decision/:id', async (req, res) => {
 });
 
 router.use((error, req, res, next) => {
+    if (error.code === 'ER_NO_SUCH_TABLE') tableReady = undefined;
     if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({error:'This complaint already has a challan.'});
     console.error('Challan operation failed', error.code);
     res.status(500).json({error:'Could not process the challan. Please retry.'});
