@@ -286,7 +286,7 @@ function inspectComplaint(id) {
             <img loading="lazy" width="640" height="400" src="${complaint.proof_imageUrl}" style="width: 70px; height: 70px; object-fit: cover; cursor: pointer;" onclick="window.open('${complaint.proof_imageUrl}', '_blank')" alt="Complaint photo">
             <div>
                 <div style="font-weight: 700; font-size: 13px; color: #047857;"><i class="fas fa-camera"></i> Field Worker Resolution Proof Photo</div>
-                <div style="font-size: 12px; color: #64748b;">GPS Distance: <strong>${complaint.proof_distance_meters !== null ? complaint.proof_distance_meters + 'm from incident' : 'Verified'}</strong></div>
+                <div style="font-size: 12px; color: #64748b;">GPS Distance: <strong>${complaint.proof_distance_meters != null ? complaint.proof_distance_meters + 'm from incident' : 'Unavailable'}</strong></div>
             </div>
         </div>
     ` : '';
@@ -302,6 +302,10 @@ function inspectComplaint(id) {
             <div>
                 <div style="font-size: 11px; text-transform: uppercase; color: var(--gray); font-weight: 700;">Location & Date</div>
                 <div style="font-size: 13.5px; font-weight: 600;">${escapeHtml(complaint.Address_Line || '')}, ${escapeHtml(complaint.City || 'Indore')}</div>
+                ${complaint.latitude != null && complaint.longitude != null
+                    ? `<div>Reported GPS · ${Number(complaint.latitude).toFixed(6)}, ${Number(complaint.longitude).toFixed(6)}</div>` : ''}
+                ${complaint.proof_latitude != null && complaint.proof_longitude != null
+                    ? `<div>Repair GPS · ${Number(complaint.proof_latitude).toFixed(6)}, ${Number(complaint.proof_longitude).toFixed(6)}</div>` : ''}
                 <div style="font-size: 12px; color: var(--gray);">Ward ${escapeHtml(complaint.ward_no || 'N/A')} • PIN: ${escapeHtml(complaint.Pincode || '')} • ${dateStr}</div>
             </div>
         </div>

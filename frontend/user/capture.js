@@ -1,5 +1,53 @@
 let stream;
 
+const gpsButton = document.getElementById('issue-gps');
+const removeGps = document.getElementById('remove-gps');
+const gpsStatus = document.getElementById('location-display');
+const issueLat = document.getElementById('photo-lat');
+const issueLng = document.getElementById('photo-lng');
+let locationRequest = 0;
+
+function clearIssueLocation() {
+    locationRequest++;
+    issueLat.value = issueLng.value = '';
+    gpsButton.disabled = false;
+    removeGps.hidden = true;
+    gpsStatus.textContent = 'Use GPS at the issue site, or enter the address below.';
+}
+
+async function requestIssueLocation() {
+    if (gpsButton.disabled) return;
+    clearIssueLocation();
+    const request = locationRequest;
+    gpsButton.disabled = true;
+    removeGps.hidden = false;
+    gpsStatus.textContent = 'Finding your location…';
+    try {
+        const coords = await readDeviceLocation();
+        if (request !== locationRequest) return;
+        issueLat.value = coords.latitude.toFixed(6);
+        issueLng.value = coords.longitude.toFixed(6);
+        gpsStatus.textContent = locationSummary(coords) + '. Check the address below.';
+    } catch (error) {
+        if (request !== locationRequest) return;
+        gpsStatus.textContent = error.message + ' You can still enter the address manually.';
+        removeGps.hidden = true;
+    } finally {
+        if (request === locationRequest) gpsButton.disabled = false;
+    }
+}
+
+gpsButton.onclick = requestIssueLocation;
+removeGps.onclick = clearIssueLocation;
+gpsButton.form.addEventListener('reset', clearIssueLocation);
+gpsButton.form.addEventListener('submit', event => {
+    if (!gpsButton.disabled) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    gpsStatus.textContent = 'Waiting for GPS. Select Remove location to continue without it.';
+    removeGps.focus();
+}, true);
+
 // Keep the captured frame visible when the camera stops.
 function stopPreview() {
     stream?.getTracks().forEach(track => track.stop());
@@ -12,16 +60,12 @@ function stopPreview() {
 document.getElementById('report-issue-form').addEventListener('reset', () => {
     stopPreview();
     document.getElementById('capturedImage').style.display = 'none';
-    document.getElementById('location-display').style.display = 'none';
 });
 window.addEventListener('pagehide', stopPreview);
 
 async function startCamera() {
     const video = document.getElementById("cameraPreview");
     const captureBtn = document.getElementById("captureBtn");
-    const locDisplay = document.getElementById("location-display");
-    const locText = document.getElementById("loc-text");
-
     try {
         stream = await navigator.mediaDevices.getUserMedia({ video: true });
         if (document.getElementById('report-issue-modal').style.display !== 'block') {
@@ -34,25 +78,7 @@ async function startCamera() {
         video.style.display = "block";
         captureBtn.style.display = "inline-block";
 
-        // Start fetching location immediately when camera opens
-        if (navigator.geolocation) {
-            locDisplay.style.display = "inline-block";
-            locText.textContent = "Locating...";
-
-            navigator.geolocation.getCurrentPosition((pos) => {
-                const lat = pos.coords.latitude.toFixed(6);
-                const lng = pos.coords.longitude.toFixed(6);
-                locText.textContent = `${lat}, ${lng}`;
-
-                // Also pre-fill hidden inputs if available
-                const latInput = document.getElementById('photo-lat');
-                const lngInput = document.getElementById('photo-lng');
-                if (latInput) latInput.value = pos.coords.latitude;
-                if (lngInput) lngInput.value = pos.coords.longitude;
-            }, (err) => {
-                locText.textContent = "Location unavailable";
-            }, { enableHighAccuracy: true });
-        }
+        if (!document.getElementById('photo-lat').value) requestIssueLocation();
     } catch (err) {
         alert("Camera access denied or unavailable");
     }
@@ -64,10 +90,6 @@ function capturePhoto() {
     const canvas = document.getElementById("capturedImage");
     const hiddenInput = document.getElementById("issue-photo");
 
-    const latInput = document.getElementById('photo-lat');
-    const lngInput = document.getElementById('photo-lng');
-    const locText = document.getElementById("loc-text"); // Get text element
-
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
 
@@ -76,30 +98,6 @@ function capturePhoto() {
 
     const base64Image = canvas.toDataURL("image/jpeg");
     hiddenInput.value = base64Image;
-
-    // Try to get geolocation when photo is captured
-    if (navigator.geolocation) {
-        // Use high accuracy if available; short timeout to avoid blocking too long
-        navigator.geolocation.getCurrentPosition(function (position) {
-            if (latInput) latInput.value = position.coords.latitude || '';
-            if (lngInput) lngInput.value = position.coords.longitude || '';
-
-            // Update display text on capture to confirm what was saved
-            const lat = position.coords.latitude.toFixed(6);
-            const lng = position.coords.longitude.toFixed(6);
-            if (locText) locText.textContent = `${lat}, ${lng}`;
-
-            console.log('Captured location:', position.coords.latitude, position.coords.longitude);
-        }, function (err) {
-            console.warn('Geolocation error or denied:', err.message);
-            if (latInput) latInput.value = '';
-            if (lngInput) lngInput.value = '';
-            if (locText) locText.textContent = "Location not saved";
-        }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
-    } else {
-        if (latInput) latInput.value = '';
-        if (lngInput) lngInput.value = '';
-    }
 
     // Detect face in the captured image (if supported by browser)
     try {
@@ -240,18 +238,7 @@ async function confirmExistingComplaint() {
     if (!_duplicateComplaintId) return;
 
     try {
-        const getPos = () => new Promise((resolve, reject) => {
-            if (!navigator.geolocation) return reject(new Error('Geolocation not supported'));
-            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 });
-        });
-
-        let userLat = _userLat, userLng = _userLng;
-        try {
-            const pos = await getPos();
-            userLat = pos.coords.latitude;
-            userLng = pos.coords.longitude;
-        } catch (_) { /* use stored coords */ }
-
+        const {latitude: userLat, longitude: userLng} = await readDeviceLocation();
         const res = await fetch(`/complaints/${_duplicateComplaintId}/confirm`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -280,7 +267,7 @@ async function confirmExistingComplaint() {
             alert(data.message || 'Could not confirm. You may be too far from the issue location.');
         }
     } catch (err) {
-        alert('Confirmation failed. Please try again.');
+        alert(err.message || 'Confirmation failed. Please try again.');
         console.error(err);
     }
 }
@@ -312,8 +299,9 @@ function showToast(message, type) {
     setTimeout(() => portalMotion.dismiss(toast), 4000);
 }
 
-async function quickConfirm(complaintId, lat, lng) {
+async function quickConfirm(complaintId) {
     try {
+        const {latitude: lat, longitude: lng} = await readDeviceLocation();
         const res = await fetch(`/complaints/${complaintId}/confirm`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -327,7 +315,7 @@ async function quickConfirm(complaintId, lat, lng) {
             showToast(data.message || 'Could not confirm issue.', 'error');
         }
     } catch (err) {
-        showToast('Confirmation failed. Please try again.', 'error');
+        showToast(err.message || 'Confirmation failed. Please try again.', 'error');
     }
 }
 

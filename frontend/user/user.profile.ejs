@@ -632,7 +632,7 @@
 
             <!-- REAL-TIME CAMERA CAPTURE -->
             <label>Photo and location (optional)</label>
-            <p>Allow camera and location access to attach a photo with GPS. Check the address below before submitting.</p>
+            <p>Use the camera to attach a photo. Check the address before submitting.</p>
 
             <video id="cameraPreview" autoplay playsinline
                 style="width:100%; display:none; margin-bottom:10px;">
@@ -643,10 +643,10 @@
             <div style="display:flex; gap:10px; margin-bottom:10px; align-items:center;">
                 <button type="button" onclick="startCamera()" id="openCamBtn">Open Camera</button>
                 <button type="button" onclick="capturePhoto()" id="captureBtn" style="display:none;">Capture</button>
-                <p id="location-display" style="margin:0; font-size:0.9rem; color:#475569; display:none;">
-                    <i class="fas fa-map-marker-alt"></i> <span id="loc-text">Fetching location...</span>
-                </p>
             </div>
+            <button type="button" id="issue-gps">Use my location</button>
+            <button type="button" id="remove-gps" hidden>Remove location</button>
+            <p id="location-display" role="status" aria-live="polite">Use GPS at the issue site, or enter the address below.</p>
 
             <!-- Hidden input to store base64 image -->
             <input type="hidden" id="issue-photo" name="issuePhoto">

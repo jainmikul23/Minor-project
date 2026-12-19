@@ -199,3 +199,37 @@
         setInterval(check, 20000);
     };
 })();
+
+// A fresh device fix can fail indoors. Retry once with the browser's
+// standard provider, still requiring a fresh reading for field evidence.
+window.readDeviceLocation = async function () {
+    if (!window.isSecureContext) throw new Error('Open this portal over HTTPS or localhost to use location.');
+    if (!navigator.geolocation) throw new Error('Open this page in a browser that supports location access.');
+    function locate(highAccuracy) {
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject({code: 3}), highAccuracy ? 16000 : 11000);
+            navigator.geolocation.getCurrentPosition(
+                position => { clearTimeout(timer); resolve(position.coords); },
+                error => { clearTimeout(timer); reject(error); },
+                {enableHighAccuracy: highAccuracy, timeout: highAccuracy ? 12000 : 8000, maximumAge: 0}
+            );
+        });
+    }
+    for (const precise of [true, false]) {
+        try {
+            const coords = await locate(precise);
+            if (Number.isFinite(coords.latitude) && Number.isFinite(coords.longitude) &&
+                Math.abs(coords.latitude) <= 90 && Math.abs(coords.longitude) <= 180) return coords;
+        } catch (error) {
+            if (error.code === 1 || error.name === 'SecurityError') {
+                throw new Error('Location blocked. Allow location in site settings and enable Location Services for this browser, then retry.');
+            }
+        }
+    }
+    throw new Error('Location unavailable. Check device location settings, move near a window and retry.');
+};
+
+window.locationSummary = function ({latitude, longitude, accuracy}) {
+    const precision = Number.isFinite(accuracy) ? ' (±' + Math.ceil(accuracy) + ' m)' : '';
+    return latitude.toFixed(6) + ', ' + longitude.toFixed(6) + precision;
+};

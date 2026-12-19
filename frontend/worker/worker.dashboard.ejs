@@ -170,13 +170,13 @@
                     <!-- Step 1: Live GPS Fix Capture -->
                     <div style="margin-bottom: 16px;">
                         <label for="btnAcquireGPS" style="display: block; font-size: 13px; font-weight: 700; color: var(--dark-gray); margin-bottom: 6px;">
-                            1. Work location *
+                            1. Work location (optional)
                         </label>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                             <button type="button" class="btn-work-action btn-work-secondary" id="btnAcquireGPS" onclick="acquireWorkerGPS()">
                                 <i class="fas fa-crosshairs"></i> Use my location
                             </button>
-                            <span id="gpsFixStatus" style="font-size: 12.5px; font-weight: 600; color: #64748b;">
+                            <span id="gpsFixStatus" role="status" style="font-size: 12.5px; font-weight: 600; color: #64748b;">
                                 Click to verify site proximity
                             </span>
                         </div>

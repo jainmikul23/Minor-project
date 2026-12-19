@@ -155,7 +155,7 @@ function renderCompletedTasks(tasks) {
     }
 
     container.innerHTML = tasks.map(t => {
-        const distStr = t.proof_distance_meters !== null ? `${t.proof_distance_meters}m from site` : 'Verified';
+        const distStr = t.proof_distance_meters != null ? `${t.proof_distance_meters}m from site` : 'Distance unavailable';
         const ratingBadge = t.rating ? `
             <span style="font-size: 13px; font-weight: 700; color: #f59e0b; background: #fef3c7; padding: 4px 10px;">
                 ${t.rating} <i class="fas fa-star"></i> (${escapeHtml(t.review || 'Citizen review confirmed')})
@@ -172,7 +172,7 @@ function renderCompletedTasks(tasks) {
                     ${escapeHtml(t.description || '')}
                 </div>
                 <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--dark-gray);">
-                    <div><strong>GPS Accuracy:</strong> <span style="color: #047857; font-weight: 600;"><i class="fas fa-satellite"></i> ${distStr}</span></div>
+                    <div><strong>Site distance:</strong> <span style="color: #047857; font-weight: 600;"><i class="fas fa-satellite"></i> ${distStr}</span></div>
                     <div>${ratingBadge}</div>
                 </div>
             </div>
@@ -185,6 +185,9 @@ function openProofModal(complaintId, assignmentId) {
     const task = allTasks.find(t => t.complaint_id === complaintId);
     if (!task) return;
 
+    gpsRevision++;
+    document.getElementById('btnAcquireGPS').disabled = false;
+    document.getElementById('btnSubmitProof').disabled = false;
     currentComplaint = task;
     document.getElementById('modalProofTitle').textContent = `Submit Resolution Proof (Complaint #${complaintId})`;
     document.getElementById('modalTargetAddress').textContent = `${task.Address_Line || 'Indore'}, ${task.City || ''}`;
@@ -201,57 +204,38 @@ function openProofModal(complaintId, assignmentId) {
 }
 
 function closeProofModal() {
+    gpsRevision++;
     document.getElementById('proofModal').classList.remove('open');
     currentComplaint = null;
 }
 
-// Live GPS Geolocation Capture & Distance Check (Section V-E)
-function acquireWorkerGPS() {
-    const statusSpan = document.getElementById('gpsFixStatus');
-    const btn = document.getElementById('btnAcquireGPS');
-    statusSpan.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reading device GPS satellites...';
-    btn.disabled = true;
-
-    if (!navigator.geolocation) {
-        statusSpan.innerHTML = '<span style="color: #ef4444;">Geolocation not supported in browser</span>';
-        btn.disabled = false;
-        return;
+let gpsRevision = 0;
+async function acquireWorkerGPS() {
+    const task = currentComplaint;
+    const revision = ++gpsRevision;
+    const status = document.getElementById('gpsFixStatus');
+    const button = document.getElementById('btnAcquireGPS');
+    const submit = document.getElementById('btnSubmitProof');
+    const lat = document.getElementById('proofLat');
+    const lng = document.getElementById('proofLng');
+    lat.value = lng.value = '';
+    button.disabled = submit.disabled = true;
+    status.textContent = 'Finding your location…';
+    try {
+        const coords = await readDeviceLocation();
+        if (revision !== gpsRevision) return;
+        lat.value = coords.latitude.toFixed(6);
+        lng.value = coords.longitude.toFixed(6);
+        status.textContent = locationSummary(coords);
+        if (task.latitude != null && task.longitude != null) {
+            const distance = calculateHaversine(coords.latitude, coords.longitude, Number(task.latitude), Number(task.longitude));
+            status.textContent += ' · ' + Math.round(distance) + ' m from the reported site.';
+        }
+    } catch (error) {
+        if (revision === gpsRevision) status.textContent = error.message;
+    } finally {
+        if (revision === gpsRevision) button.disabled = submit.disabled = false;
     }
-
-    navigator.geolocation.getCurrentPosition(
-        (pos) => {
-            btn.disabled = false;
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-            document.getElementById('proofLat').value = lat;
-            document.getElementById('proofLng').value = lng;
-
-            // Calculate Haversine distance to complaint
-            if (currentComplaint && currentComplaint.latitude && currentComplaint.longitude) {
-                const targetLat = parseFloat(currentComplaint.latitude);
-                const targetLng = parseFloat(currentComplaint.longitude);
-                const dist = calculateHaversine(lat, lng, targetLat, targetLng);
-
-                if (dist <= 300) {
-                    statusSpan.innerHTML = `<span style="color: #10b981; font-weight: 700;"><i class="fas fa-check-circle"></i> GPS Verified: ${Math.round(dist)}m from incident site</span>`;
-                } else {
-                    statusSpan.innerHTML = `<span style="color: #f59e0b; font-weight: 700;"><i class="fas fa-triangle-exclamation"></i> Fix recorded: ${Math.round(dist)}m from site (logged)</span>`;
-                }
-            } else {
-                statusSpan.innerHTML = `<span style="color: #10b981; font-weight: 700;"><i class="fas fa-check-circle"></i> Live fix captured (${lat.toFixed(4)}, ${lng.toFixed(4)})</span>`;
-            }
-        },
-        (err) => {
-            btn.disabled = false;
-            statusSpan.innerHTML = `<span style="color: #f59e0b;">GPS approximate (${err.message}). Proceeding with network fix.</span>`;
-            // Fallback to simulated near coordinates
-            if (currentComplaint && currentComplaint.latitude) {
-                document.getElementById('proofLat').value = currentComplaint.latitude;
-                document.getElementById('proofLng').value = currentComplaint.longitude;
-            }
-        },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
-    );
 }
 
 // Haversine helper
@@ -279,14 +263,16 @@ async function submitProof() {
     formData.append('complaint_id', currentComplaint.complaint_id);
     formData.append('assignment_id', currentComplaint.assignment_id);
     formData.append('proof_image', fileInput.files[0]);
-    formData.append('latitude', document.getElementById('proofLat').value || currentComplaint.latitude || '');
-    formData.append('longitude', document.getElementById('proofLng').value || currentComplaint.longitude || '');
+    formData.append('latitude', document.getElementById('proofLat').value);
+    formData.append('longitude', document.getElementById('proofLng').value);
     formData.append('worker_notes', document.getElementById('proofNotes').value.trim());
 
     const btn = document.getElementById('btnSubmitProof');
     if (btn.disabled) return;
     const id = currentComplaint.complaint_id;
+    const order = currentComplaint;
     btn.disabled = true;
+    document.getElementById('btnAcquireGPS').disabled = true;
     btn.textContent = 'Submitting proof…';
 
     try {
@@ -299,7 +285,7 @@ async function submitProof() {
 
         if (res.ok) {
             window.workOrderChanged?.();
-            closeProofModal();
+            if (order === currentComplaint) closeProofModal();
             document.getElementById('workUpdate').textContent = `Proof saved for #${id}. The citizen can now see a new OTP.`;
             await loadWorkerTasks();
             document.getElementById(`worker_otp_${id}`)?.focus();
@@ -310,7 +296,9 @@ async function submitProof() {
         console.error('Error submitting proof:', e);
         alert('An error occurred submitting the proof.');
     } finally {
+        if (currentComplaint && currentComplaint !== order) return;
         btn.disabled = false;
+        document.getElementById('btnAcquireGPS').disabled = false;
         btn.innerHTML = '<i class="fas fa-check-circle"></i> Submit proof and request OTP';
     }
 }

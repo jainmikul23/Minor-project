@@ -62,6 +62,10 @@ app.get('/about', (req, res) => {
     res.render('landing/about');
 });
 
+app.get('/privacy', (req, res) => {
+    res.render('landing/privacy');
+});
+
 app.get('/contact', (req, res) => {
     res.render('landing/contact');
 });

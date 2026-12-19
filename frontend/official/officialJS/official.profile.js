@@ -729,7 +729,7 @@ window.viewTask = function(taskId) {
                         </div>
                         <div>
                             <span style="color: #64748b; font-size: 0.75rem; display: block;">Field GPS Proximity:</span>
-                            <strong style="color: #047857;">${complaint.proof_distance_meters !== null && complaint.proof_distance_meters !== undefined ? complaint.proof_distance_meters + 'm from site' : 'Pending Verification'}</strong>
+                            <strong style="color: #047857;">${complaint.proof_distance_meters !== null && complaint.proof_distance_meters !== undefined ? complaint.proof_distance_meters + 'm from site' : 'Distance unavailable'}</strong>
                         </div>
                     </div>
                 </div>
@@ -1485,42 +1485,33 @@ window.submitSupportRequest = async function() {
     }
 };
 
-window.updateLocation = function() {
-    if (!navigator.geolocation) {
-        alert('Geolocation is not supported by your browser.');
-        return;
+window.updateLocation = async function () {
+    const button = document.getElementById('share-location');
+    const status = document.getElementById('official-location');
+    button.disabled = true;
+    status.textContent = 'Finding your location…';
+    try {
+        const coords = await readDeviceLocation();
+        const {latitude, longitude, accuracy} = coords;
+        status.textContent = 'Saving location…';
+        const response = await fetch('/official/quickAction', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                action_type: 'official_location_ping',
+                location: {latitude, longitude, accuracy}
+            })
+        });
+        if (!response.ok || !(await response.json()).success) {
+            throw new Error('Could not save location. Check your sign-in and retry.');
+        }
+        status.textContent = 'Saved ' + locationSummary(coords);
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
     }
-
-    const btn = document.querySelector('.action-card:nth-child(3)');
-    if (btn) btn.style.opacity = '0.5';
-
-    navigator.geolocation.getCurrentPosition(
-        async function (position) {
-            if (btn) btn.style.opacity = '1';
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            const acc = Math.round(position.coords.accuracy || 10);
-
-            try {
-                await fetch('/official/quickAction', {
-                    method: 'POST',
-                    headers: getAuthHeaders(),
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        action_type: 'official_location_ping',
-                        location: { latitude: lat, longitude: lon, accuracy: acc }
-                    })
-                });
-            } catch (e) {}
-
-            alert(`Official Work Location Updated!\n\nLatitude: ${lat.toFixed(6)}\nLongitude: ${lon.toFixed(6)}\nAccuracy: ±${acc} meters\n\nYour position has been updated on the Municipal GIS command dashboard.`);
-        },
-        function (error) {
-            if (btn) btn.style.opacity = '1';
-            alert(`Unable to retrieve GPS coordinates: ${error.message}. Please enable location permissions.`);
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-    );
 };
 
 // Voice Recognition & Voice Update

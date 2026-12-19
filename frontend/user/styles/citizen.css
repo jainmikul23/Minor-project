@@ -430,3 +430,8 @@ html:is(.dark,.contrast) .dashboard .modal-overlay, html:is(.dark,.contrast) .da
 @media (max-width: 480px) {
     .dashboard .work-confirm .code-row button { flex-basis: 100% }
 }
+
+.dashboard #remove-gps[hidden] { display: none !important }
+.dashboard #official-location { display: block; white-space: normal; overflow-wrap: anywhere }
+.dashboard #share-location { height: auto !important }
+.dashboard #location-display, .dashboard #gpsFixStatus { line-height: 1.5; overflow-wrap: anywhere }

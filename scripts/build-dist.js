@@ -112,6 +112,7 @@ async function build() {
     await renderPage('landing/front.ejs', ['index.html']);
     await renderPage('landing/services.ejs', ['services/index.html', 'services.html']);
     await renderPage('landing/about.ejs', ['about/index.html', 'about.html']);
+    await renderPage('landing/privacy.ejs', ['privacy/index.html', 'privacy.html']);
     await renderPage('landing/contact.ejs', ['contact/index.html', 'contact.html']);
     await renderPage('user/user.login.ejs', ['user/login/index.html', 'user/login.html']);
     await renderPage('user/user.register.ejs', ['user/register/index.html', 'user/register.html']);
