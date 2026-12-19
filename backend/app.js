@@ -11,6 +11,8 @@ app.set("views", path.join(__dirname, "../frontend"));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+// Keep notices and payment decisions out of shared API logs.
+app.use('/challans', require('./routes/challans.routes'));
 
 const { logApiMiddleware } = require('./controllers/official.controllers/official.apiLogs.controller');
 app.use(logApiMiddleware);

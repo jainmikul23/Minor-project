@@ -12,7 +12,13 @@
         </nav>
     </div>
 </footer>
-<% if (typeof role === 'undefined' || role === 'citizen') { %>
+<% if (typeof challanHome !== 'undefined') { %>
+<nav class="bottom-bar" aria-label="Challan navigation">
+    <a href="/">Home</a>
+    <a class="primary" href="<%= challanHome %>">Dashboard</a>
+    <a href="/privacy">Privacy</a>
+</nav>
+<% } else if (typeof role === 'undefined' || role === 'citizen') { %>
 <nav class="bottom-bar" aria-label="Quick actions">
     <% if (typeof role !== 'undefined') { %>
         <a href="#content">Menu</a>

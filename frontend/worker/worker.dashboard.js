@@ -138,6 +138,7 @@ function renderActiveTasks(tasks) {
                     <a href="${mapsUrl}" target="_blank" class="btn-work-action btn-work-secondary">
                         <i class="fas fa-map-location-dot"></i> Navigate GPS
                     </a>
+                    <a class="btn-work-action btn-work-secondary" href="/challans/worker?complaint=${t.complaint_id}">Challan</a>
                     <button class="btn-work-action btn-work-primary" onclick="openProofModal(${t.complaint_id}, ${t.assignment_id})">
                         <i class="fas fa-camera"></i> ${t.otp_pending ? 'Replace proof and renew OTP' : 'Upload repair proof'}
                     </button>
