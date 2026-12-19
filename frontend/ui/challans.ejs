@@ -12,20 +12,23 @@
     <% const portal = {worker:'Field worker', citizen:'Citizen', official:'Official', admin:'Admin'}[role]; %>
     <%- include('header', {title:'Challans', parentPage:[portal + ' dashboard', dashboard]}) %>
     <main class="wrap notices" id="content" data-role="<%= role %>">
-        <h1><%= role === 'citizen' ? 'My challans' : role === 'worker' ? 'Work order challans' : 'Challan review' %></h1>
+        <h1><%= role === 'citizen' ? 'My challans' : role === 'worker' ? 'Upload challan' : 'Challan review' %></h1>
         <p class="notice-note">Student demonstration only. These notices carry no legal obligation. Demo payments transfer no money.</p>
         <% if (role === 'worker') { %>
-        <details id="upload-panel">
-            <summary>Upload a challan</summary>
-            <p id="task-hint">Loading assigned work orders…</p>
-            <form id="new-notice" hidden>
-                <div><label for="work">Assigned complaint</label><select id="work" name="complaint_id" required></select></div>
+        <section class="upload-panel" aria-label="New challan">
+            <p>Enter the citizen’s registered contact. Your department or an administrator will review the notice.</p>
+            <form id="new-notice" method="post" action="/challans/worker/upload" enctype="multipart/form-data">
+                <div>
+                    <label for="recipient">Citizen’s phone number or email</label>
+                    <input id="recipient" name="recipient" type="text" maxlength="100" autocomplete="off"
+                        autocapitalize="none" spellcheck="false" placeholder="10-digit phone number or email" required>
+                </div>
                 <div><label for="amount">Amount (₹)</label><input id="amount" name="amount" type="number" inputmode="decimal" min="0.01" max="99999999.99" step="0.01" required></div>
                 <div><label for="reason">Reason for the notice</label><textarea id="reason" name="reason" maxlength="400" rows="3" required></textarea></div>
                 <div><label for="notice">Sample notice · PDF, JPG or PNG up to 2 MB</label><input id="notice" name="notice" type="file" accept="application/pdf,image/jpeg,image/png" required></div>
                 <button class="primary">Send for review</button>
             </form>
-        </details>
+        </section>
         <% } %>
         <div class="notice-bar"><h2>Notice history</h2><button class="secondary" id="refresh">Refresh</button></div>
         <p id="notice-result" role="status" tabindex="-1">Loading challans…</p>

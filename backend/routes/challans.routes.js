@@ -15,12 +15,18 @@ const router = express.Router();
 // Check once per process, sharing the first check across concurrent requests.
 let tableReady;
 async function ensureChallanTable() {
-    try {
-        await db.query('SELECT challan_id FROM Challan LIMIT 0');
-    } catch (error) {
-        if (error.code !== 'ER_NO_SUCH_TABLE') throw error;
+    const [columns] = await db.query(`SELECT COLUMN_NAME, IS_NULLABLE
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Challan'
+        AND COLUMN_NAME IN ('complaint_id', 'assignment_id')`);
+    if (!columns.length) {
         const sql = await readFile(path.join(__dirname, '../database/create_challan.sql'), 'utf8');
         await db.query(sql);
+    } else if (columns.some(column => column.IS_NULLABLE === 'NO')) {
+        // Existing notices retain their references. New notices belong directly to the citizen.
+        await db.query(`ALTER TABLE Challan
+            MODIFY complaint_id BIGINT NULL,
+            MODIFY assignment_id BIGINT NULL`);
     }
 }
 
@@ -80,21 +86,13 @@ function scope(req) {
     }
 }
 
-const openWork = `FROM Complaint c JOIN assignment a ON a.complaint_id=c.complaint_id
-    WHERE a.worker_id=? AND a.status='in-progress' AND c.status IN ('reported','in-progress')
-    AND a.assignment_id=(SELECT MAX(x.assignment_id) FROM assignment x WHERE x.complaint_id=c.complaint_id)`;
-
 router.get('/:role/list', async (req, res) => {
     const [where, values] = scope(req);
-    const [notices] = await db.execute(`SELECT challan_id, complaint_id, amount, reason, status,
+    const [notices] = await db.execute(`SELECT challan_id, amount, reason, status,
+        (SELECT CONCAT_WS(' ', u.First_name, u.Last_name) FROM User u WHERE u.user_id=Challan.user_id) AS recipient_name,
         created_at, reviewed_at, demo_paid_at FROM Challan WHERE ${where}
         ORDER BY status='pending' DESC, challan_id DESC`, values);
-    let tasks = [];
-    if (req.params.role === 'worker') {
-        [tasks] = await db.execute(`SELECT c.complaint_id, c.description ${openWork}
-            AND NOT EXISTS (SELECT 1 FROM Challan n WHERE n.complaint_id=c.complaint_id)`, [req.worker.worker_id]);
-    }
-    res.json({notices, tasks});
+    res.json({notices});
 });
 
 router.get('/:role/document/:id', async (req, res) => {
@@ -122,21 +120,27 @@ router.post('/worker/upload', (req, res, next) => {
         next();
     });
 }, async (req, res) => {
-    const {complaint_id, amount, reason} = req.body || {};
+    const {recipient, amount, reason} = req.body || {};
     const type = fileType(req.file?.buffer);
     if (!type || type !== req.file.mimetype) return res.status(400).json({error:'Attach a valid PDF, JPG or PNG.'});
-    if (typeof complaint_id !== 'string' || !/^[1-9]\d*$/.test(complaint_id) ||
-        typeof amount !== 'string' || !/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 ||
-        typeof reason !== 'string' || !reason.trim() || reason.length > 400) {
-        return res.status(400).json({error:'Choose a work order, enter a reason and a positive amount in rupees.'});
+    const contact = typeof recipient === 'string' ? recipient.trim() : '';
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+    const phone = contact.replace(/[\s()-]/g, '').replace(/^\+91/, '');
+    if (contact.length > 100 || (!email && !/^\d{10}$/.test(phone))) {
+        return res.status(400).json({error:'Enter the citizen’s registered phone number or email.'});
     }
-    // Take ownership and department from the current assignment in the same statement.
+    if (typeof amount !== 'string' || !/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 ||
+        typeof reason !== 'string' || !reason.trim() || reason.length > 400) {
+        return res.status(400).json({error:'Enter a reason and a positive amount in rupees.'});
+    }
+    // Only the registered contact identifies the recipient. Use the signed-in worker's department.
+    const match = email ? 'u.Email = ?' : 'u.Phone = ?';
     const [result] = await db.execute(`INSERT INTO Challan
-        (complaint_id, assignment_id, worker_id, department_id, user_id, reason, amount, file_type, document_data)
-        SELECT c.complaint_id, a.assignment_id, a.worker_id, c.department_id, c.user_id, ?, ?, ?, ?
-        ${openWork} AND c.complaint_id=?`,
-        [reason.trim(), amount, type, req.file.buffer, req.worker.worker_id, complaint_id]);
-    if (!result.affectedRows) return res.status(403).json({error:'Choose an active work order assigned to you.'});
+        (worker_id, department_id, user_id, reason, amount, file_type, document_data)
+        SELECT ?, ?, u.user_id, ?, ?, ?, ? FROM User u WHERE ${match}`,
+        [req.worker.worker_id, req.worker.department_id ?? null, reason.trim(), amount, type,
+            req.file.buffer, email ? contact : phone]);
+    if (!result.affectedRows) return res.status(404).json({error:'No citizen account matches that contact. Check the phone or email.'});
     res.status(201).json({id:result.insertId});
 });
 
@@ -162,7 +166,6 @@ router.post('/:role/decision/:id', async (req, res) => {
 
 router.use((error, req, res, next) => {
     if (error.code === 'ER_NO_SUCH_TABLE') tableReady = undefined;
-    if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({error:'This complaint already has a challan.'});
     console.error('Challan operation failed', error.code);
     res.status(500).json({error:'Could not process the challan. Please retry.'});
 });

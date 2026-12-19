@@ -6,8 +6,6 @@
     const result = document.getElementById('notice-result');
     const refresh = document.getElementById('refresh');
     const dialog = document.getElementById('confirm-action');
-    const uploadPanel = document.getElementById('upload-panel');
-    const taskHint = document.getElementById('task-hint');
     const labels = {pending:'Under review', approved:'Demo payment due', waived:'Waived · Nothing due', demo_paid:'Demo paid'};
     const actions = {approved:'Approve amount', waived:'Waive challan', demo_paid:'Make demo payment'};
     const money = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'});
@@ -47,7 +45,9 @@
         const badge = element('span', labels[item.status]);
         if (['waived','demo_paid'].includes(item.status)) badge.className = 'settled';
         bar.append(element('h3', 'Challan #' + item.challan_id + ' · ' + amount), badge);
-        card.append(bar, element('p', item.reason), element('small', 'Complaint #' + item.complaint_id + ' · Submitted ' + date(item.created_at)));
+        card.append(bar, element('p', item.reason));
+        if (role !== 'citizen') card.append(element('small', 'Citizen · ' + (item.recipient_name || 'Account unavailable')));
+        card.append(element('small', 'Submitted ' + date(item.created_at)));
         if (item.reviewed_at) card.append(element('small', 'Reviewed ' + date(item.reviewed_at)));
         if (item.demo_paid_at) card.append(element('small', 'Demo receipt #' + item.challan_id + ' · ' + date(item.demo_paid_at)));
         const controls = document.createElement('div');
@@ -82,20 +82,9 @@
     }
 
     async function load() {
-        const {notices, tasks} = await request('/list');
+        const {notices} = await request('/list');
         list.replaceChildren(...notices.map(showNotice));
         if (!notices.length) list.append(element('p', 'No challans to display.'));
-        if (!form) return;
-        const select = form.elements.complaint_id;
-        const selected = select.value || new URLSearchParams(location.search).get('complaint');
-        select.replaceChildren(new Option('Select a complaint', ''));
-        for (const task of tasks) select.add(new Option('#' + task.complaint_id + ' · ' + task.description, task.complaint_id));
-        if (selected && tasks.some(task => String(task.complaint_id) === selected)) select.value = selected;
-        form.hidden = !tasks.length;
-        taskHint.textContent = tasks.length
-            ? 'Use sample documents only. Each complaint can have one notice. The reporting citizen will see it.'
-            : 'No assigned work orders are available for a new notice.';
-        uploadPanel.open = true;
     }
 
     async function save(path, body, success) {
@@ -104,10 +93,6 @@
         list.inert = true;
         if (form) form.inert = true;
         if (path === '/upload') form.querySelector('button').textContent = 'Uploading…';
-        if (!body && form?.hidden) {
-            uploadPanel.open = true;
-            taskHint.textContent = 'Loading assigned work orders…';
-        }
         let saved = false;
         try {
             if (body) {
@@ -118,7 +103,6 @@
             await load();
             message(success);
         } catch (error) {
-            if (form?.hidden) taskHint.textContent = 'Could not load work orders. Select Refresh to retry.';
             message(saved ? 'Saved. Refresh to see the new status.' : error.message, true);
         } finally {
             refresh.disabled = false;
@@ -131,7 +115,16 @@
     if (form) form.onsubmit = event => {
         event.preventDefault();
         if (form.elements.notice.files[0].size > 2097152) return message('Choose a file up to 2 MB.', true);
-        save('/upload', new FormData(form), 'Challan sent for review.');
+        const contact = form.elements.recipient.value.trim();
+        const amount = money.format(form.elements.amount.value);
+        dialog.querySelector('h2').textContent = 'Send this challan for review?';
+        dialog.querySelector('p').textContent = amount + ' · ' + contact + '. Check the recipient before sending. This citizen will see the document.';
+        dialog.querySelector('.primary').textContent = 'Confirm upload';
+        dialog.returnValue = '';
+        dialog.onclose = () => {
+            if (dialog.returnValue === 'confirm') save('/upload', new FormData(form), 'Challan sent for review.');
+        };
+        dialog.showModal();
     };
     refresh.onclick = () => save(null, null, '');
     refresh.click();

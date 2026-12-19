@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS Challan (
     challan_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    complaint_id BIGINT NOT NULL UNIQUE,
-    assignment_id BIGINT NOT NULL,
+    complaint_id BIGINT NULL UNIQUE,
+    assignment_id BIGINT NULL,
     worker_id BIGINT NOT NULL,
     department_id BIGINT,
     user_id BIGINT NOT NULL,

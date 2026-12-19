@@ -3,12 +3,11 @@
 .notices h2, #confirm-action h2 { font-size: 1.2rem }
 .notices h3 { font-size: 1.05rem }
 .notice-note { background: var(--tint); padding: 14px 18px; border-inline-start: 4px solid var(--accent); margin: 12px 0 22px }
-.notices details, .notices article, #confirm-action {
+.notices .upload-panel, .notices article, #confirm-action {
     background: var(--paper); border: 1px solid var(--line); color: var(--ink);
     padding: clamp(14px,3vw,24px); border-radius: var(--panel-radius); margin-bottom: 16px;
 }
-.notices summary { font-weight: 700; color: var(--link); cursor: pointer; line-height: 48px }
-.notices form:not([hidden]) { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; margin-top: 16px }
+.notices #new-notice { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; margin-top: 16px }
 .notice-bar { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap }
 .notices :is(button,a), #confirm-action button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center }
 .notices article p, #confirm-action p { margin: 10px 0 }
